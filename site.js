@@ -93,3 +93,4 @@ updateAuthUI();initGoogle(40);
 
 /* footer: centered on mobile, default (left / right) on desktop */
 (function(){var st=document.createElement("style");st.textContent="@media(max-width:700px){footer.site .wrap{justify-content:center;text-align:center}footer.site .wrap>div{width:100%}footer.site a{margin:0 8px}}";document.head.appendChild(st)})();
+ 
