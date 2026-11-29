@@ -20,7 +20,7 @@
   document.querySelectorAll('a[href*="simulator/"], a[href$="simulator"]').forEach(function(a){
    if(a.target!=='_blank'){a.target='_blank';a.rel='noopener';}
   });
- }
+ } 
  fix();
  new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
 })();
