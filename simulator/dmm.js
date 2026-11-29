@@ -19,7 +19,7 @@
    Click the dial on the canvas: a click on a dial label jumps to it, a click on the left / right half of the knob turns it
    one step anticlockwise / clockwise.  The Inspector has the same choice as a drop-down.
 
-   The rubber holster (outer rounded frame) is red, the body inside stays dark grey. The reading (live-effects.js) is shown on the LCD with 7-segment digits (seg7.js) in 3 3/4 digits (3999 counts) with auto-range, REAL-LIFE limits: V= OL above 600 V, V~ OL above 600 V, ohm OL above 4 Mohm, A OL above 10 A and SHORT at 100 A
+   Body layout = UNI-T UT33C+ (red holster, black face, LCD on top, orange HOLD + blue LIGHT buttons, round dial, 3 jacks 10A / COM / VΩ mA). Click the blue light button: the LCD lights up (click again: off). The reading (live-effects.js) is shown on the LCD with 7-segment digits (seg7.js) in 3 3/4 digits (3999 counts) with auto-range, REAL-LIFE limits: V= OL above 600 V, V~ OL above 600 V, ohm OL above 4 Mohm, A OL above 10 A and SHORT at 100 A
    (the meter burns at 100 A).  DMM.setRange('ext') switches to the extended simulator ranges (nA..kA, uV..MV, mohm..Mohm).  The part burns / short-circuits at 100 A (DMM.maxA()) (live-effects.js). */
 (function () {
   'use strict';
@@ -97,33 +97,56 @@
   const maxA = () => (RANGE === 'ext' ? 10000 : SHORT_A);                      /* current at which the DMM burns / shorts (live-effects.js) */
 
   /* ---------- drawing (local coordinates, 1 grid = 10 px, pins 2 grid units either side of the centre line) ---------- */
-  const JX = { a10: -30, ma: -10, com: 10, vw: 30 }, JY = 58, DY = 20;   /* DY = dial centre */               /* jack positions */
+  const JX = { a10: -22, ma: 22, com: 0, vw: 22 }, JY = 54, DY = 16;    /* DY = dial centre; UT33C+ has 3 jacks: 10A | COM | VΩ mA */
   const PINX = { red: 20, blk: -20 }, PINY = 90;                             /* probe tips = the two pins */
   const mono = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"';
   const sans = "font-family=\"system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif\"";
   const tx = (x, y, s, sz, c, o) => `<text x="${x}" y="${y}" text-anchor="${(o && o.a) || 'middle'}" font-size="${sz}" ${(o && o.b) ? 'font-weight="700"' : ''} fill="${c}" stroke="none" ${(o && o.m) ? mono : sans}>${esc(s)}</text>`;
   const fx = (p, r) => (p && p.id ? ` data-fx="${p.id}" data-role="${r}"` : '');
 
+  /* sun / light symbol (the backlight button of the UT33C+) */
+  function sun(cx, cy, c) {
+    let s = `<circle cx="${cx}" cy="${cy}" r="1.5" fill="none" stroke="${c}" stroke-width=".6"/>`;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a); s += `<line x1="${(cx + ca * 2.3).toFixed(2)}" y1="${(cy + sa * 2.3).toFixed(2)}" x2="${(cx + ca * 3.3).toFixed(2)}" y2="${(cy + sa * 3.3).toFixed(2)}" stroke="${c}" stroke-width=".6" stroke-linecap="round"/>`; }
+    return s;
+  }
+
+  /* small printed legend around the dial (print only, like the photo): [text, angle] */
+  const LEGEND = [['400k', -100], ['40M', -50], ['400m', 0], ['4000m', 50], ['40', 100]];
+
   function dial(mode) {
-    const cx = 0, cy = DY, I = INFO[mode];
-    let g = `<circle cx="0" cy="${DY}" r="23" fill="#15181d" stroke="#050607" stroke-width="1.2"/>`;
-    /* tick marks + labels around the dial */
+    const cx = 0, cy = DY, I = INFO[mode], R = 29.5;
+    let g = `<circle cx="0" cy="${DY}" r="24" fill="#101215" stroke="#000" stroke-width="1"/>`;
+    /* fine scale ticks around the whole dial */
+    for (let i = 0; i < 30; i++) { const a = i * 12 * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a); g += `<line x1="${(cx + s * 22.2).toFixed(1)}" y1="${(cy + c * 22.2).toFixed(1)}" x2="${(cx + s * 24).toFixed(1)}" y2="${(cy + c * 24).toFixed(1)}" stroke="#4b525c" stroke-width=".6"/>`; }
+    LEGEND.forEach((q) => { const a = q[1] * Math.PI / 180; g += tx((cx + Math.sin(a) * R).toFixed(1), (cy - Math.cos(a) * R + 1).toFixed(1), q[0], 2.7, '#aab2bd', { b: 1 }); });
+    /* the 6 working positions: tick + label */
     MODES.forEach((k) => {
       const a = INFO[k].ang * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), on = k === mode;
-      g += `<line x1="${(cx + s * 19).toFixed(1)}" y1="${(cy + c * 19).toFixed(1)}" x2="${(cx + s * 23).toFixed(1)}" y2="${(cy + c * 23).toFixed(1)}" stroke="${on ? '#ffd23f' : '#8d96a3'}" stroke-width="1.4" stroke-linecap="round"/>`;
-      g += tx((cx + s * 32).toFixed(1), (cy + c * 32 + 2).toFixed(1), INFO[k].lab, 6.4, on ? '#ffd23f' : '#c7cdd6', { b: 1 });
+      g += `<line x1="${(cx + s * 20).toFixed(1)}" y1="${(cy + c * 20).toFixed(1)}" x2="${(cx + s * 24.5).toFixed(1)}" y2="${(cy + c * 24.5).toFixed(1)}" stroke="${on ? '#ffd23f' : '#d5dae1'}" stroke-width="1.4" stroke-linecap="round"/>`;
+      g += tx((cx + s * R).toFixed(1), (cy + c * R + 2).toFixed(1), INFO[k].lab, 6, on ? '#ffd23f' : '#e3e7ec', { b: 1 });
     });
-    /* knob */
-    g += `<circle cx="0" cy="${DY}" r="16" fill="url(#dmm-knob)" stroke="#000" stroke-width="1"/>`;
-    for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180; g += `<line x1="${(Math.sin(a) * 14.6).toFixed(1)}" y1="${(DY - Math.cos(a) * 14.6).toFixed(1)}" x2="${(Math.sin(a) * 16).toFixed(1)}" y2="${(DY - Math.cos(a) * 16).toFixed(1)}" stroke="#000" stroke-width="1.1" opacity=".55"/>`; }
-    g += `<g transform="translate(0 ${DY}) rotate(${I.ang})"><path d="M-3 0L-1.6-14.5H1.6L3 0Z" fill="#f4f6f8" stroke="#6b7280" stroke-width=".5"/><circle r="3.2" fill="#2b2f36" stroke="#000" stroke-width=".6"/></g>`;
+    /* knob: black, knurled edge, big diagonal grip bar as pointer */
+    g += `<circle cx="0" cy="${DY}" r="17.5" fill="url(#dmm-knob)" stroke="#000" stroke-width="1"/>`;
+    for (let i = 0; i < 30; i++) { const a = i * 12 * Math.PI / 180; g += `<line x1="${(Math.sin(a) * 15.9).toFixed(1)}" y1="${(DY - Math.cos(a) * 15.9).toFixed(1)}" x2="${(Math.sin(a) * 17.5).toFixed(1)}" y2="${(DY - Math.cos(a) * 17.5).toFixed(1)}" stroke="#000" stroke-width="1" opacity=".6"/>`; }
+    g += `<g transform="translate(0 ${DY}) rotate(${I.ang})">` +
+      `<rect x="-4.6" y="-16.4" width="9.2" height="23" rx="4.6" fill="#2c3036" stroke="#000" stroke-width=".8"/>` +
+      `<rect x="-3" y="-15.4" width="2.6" height="19.5" rx="1.3" fill="#fff" opacity=".13"/>` +
+      `<path d="M0 -14.6V-8" stroke="#f4f6f8" stroke-width="1.3" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="2.6" fill="#16181c" stroke="#000" stroke-width=".6"/></g>`;
     return g;
   }
 
   function jacks(mode) {
     const I = INFO[mode], amps = I.kind === 'A';
-    const J = (x, lab, col, hot) => `<circle cx="${x}" cy="${JY}" r="5.4" fill="#0b0c0e" stroke="${col}" stroke-width="1.6"/><circle cx="${x}" cy="${JY}" r="2.2" fill="${hot ? '#c9a15a' : '#050505'}"/>` + tx(x, JY - 8.2, lab, 4.8, '#e9edf2', { b: 1 });
-    return J(JX.a10, '10A', '#e8590c', amps) + J(JX.ma, 'mA', '#e8590c', false) + J(JX.com, 'COM', '#9aa3ae', true) + J(JX.vw, 'VΩ', '#e03131', !amps && I.kind !== '');
+    /* dark recessed panel behind the three sockets */
+    let g = '<rect x="-33" y="42" width="66" height="19" rx="6" fill="#0c0d10" stroke="#000" stroke-width=".6"/>';
+    const J = (x, lab, col, hot) => `<circle cx="${x}" cy="${JY}" r="5.2" fill="#08090b" stroke="${col}" stroke-width="1.5"/><circle cx="${x}" cy="${JY}" r="2.1" fill="${hot ? '#c9a15a' : '#050505'}"/>` + tx(x, JY - 7.6, lab, 4.6, col === '#9aa3ae' ? '#ff9a3c' : '#e9edf2', { b: 1 });
+    g += J(JX.a10, '10A', '#e8590c', amps) + J(JX.com, 'COM', '#9aa3ae', true) + J(JX.vw, 'VΩ mA', '#e03131', !amps && I.kind !== '');
+    /* fuse warning triangles + small print, like the photo */
+    [-11, 11].forEach((x) => { g += `<path d="M${x} 56.4l2.2 3.8h-4.4z" fill="#ff9a3c" stroke="none" opacity=".9"/>`; });
+    g += tx(-22, 60.4, '10A MAX', 2.6, '#aab2bd', { b: 1 });
+    return g;
   }
 
   function leads(mode) {
@@ -134,37 +157,62 @@
     return cable(JX.com, PINX.blk, '#1c1f24') + cable(rj, PINX.red, '#d62828') + plug(JX.com, '#1c1f24') + plug(rj, '#d62828') + probe(PINX.blk, '#23262b', '#9aa3ae') + probe(PINX.red, '#d62828', '#ff9a9a');
   }
 
+  /* ---------- backlight button (the blue button with the sun, top right) ----------
+     BTN.light is the click area in local coordinates (pointer handler below). p.lt = true -> LCD lit.  HOLD: p.hd = true freezes the reading (p.hv / p.hu). */
+  const BTN = { light: { x: 17.5, y: -26, w: 14, h: 8 }, hold: { x: -31.5, y: -26, w: 14, h: 8 } };
+  const BRAND = 'UNI-T', MODEL = 'UT33C+';                                    /* printed on the front */
+
+  /* body outline with a pinched "waist" (like the UT33C+: wide shoulders, narrower middle, wide bottom).
+     w0 = half width at the ends, wm = half width at the waist, ym = waist centre y */
+  function waist(w0, wm, y0, y1, rT, rB, ym) {
+    const h = 40, k1 = 22, k2 = 14;
+    return `M${-(w0 - rT)} ${y0}H${w0 - rT}Q${w0} ${y0} ${w0} ${y0 + rT}V${ym - h}C${w0} ${ym - k1} ${wm} ${ym - k2} ${wm} ${ym}C${wm} ${ym + k2} ${w0} ${ym + k1} ${w0} ${ym + h}V${y1 - rB}Q${w0} ${y1} ${w0 - rB} ${y1}H${-(w0 - rB)}Q${-w0} ${y1} ${-w0} ${y1 - rB}V${ym + h}C${-w0} ${ym + k1} ${-wm} ${ym + k2} ${-wm} ${ym}C${-wm} ${ym - k2} ${-w0} ${ym - k1} ${-w0} ${ym - h}V${y0 + rT}Q${-w0} ${y0} ${-(w0 - rT)} ${y0}Z`;
+  }
+
   function drawDMM(p) {
     const mode = modeOf(p), I = INFO[mode], f = (window.FX && p && p.id) ? FX.get(p) : { t: '' }, off = mode === 'off';
-    const lcdOn = !!f.t && !off;
+    const held = !!(p && p.hd && !off);                                        /* HOLD: the reading is frozen (p.hv / p.hu) */
+    const shown = held ? { t: p.hv || '', u: p.hu || '' } : f;
+    const lcdOn = !!shown.t && !off, lit = !!(p && p.lt);
+    const ink = '#10281a';
     let g = '';
-    /* red rubber holster (the rounded outer frame) around the dark grey body */
-    g += '<rect x="-43" y="-80" width="86" height="150" rx="13" fill="#d62828" stroke="#4a0808" stroke-width="1.6"/>';
-    g += '<rect x="-43" y="-80" width="86" height="150" rx="13" fill="url(#dmm-gloss)" stroke="none"/>';
-    g += '<rect x="-37" y="-74" width="74" height="138" rx="8" fill="#2a2e35" stroke="#0a0b0d" stroke-width="1.2"/>';
-    /* brand */
-    g += tx(0, -65.5, 'DMM-4000', 6.4, '#e6e9ee', { b: 1 });
-    /* LCD */
-    g += '<rect x="-31" y="-61" width="62" height="34" rx="3" fill="#10141a" stroke="#000" stroke-width="1"/>';
-    g += `<rect x="-29" y="-59" width="58" height="30" rx="2" fill="${lcdOn ? '#bcc4ae' : '#aeb7a2'}" stroke="#0b0d10" stroke-width=".8"/>`;
-    g += '<rect x="-29" y="-59" width="58" height="9" rx="2" fill="#ffffff" opacity=".10"/>';
+    /* red rubber holster (rounded outer frame) with grip grooves, dark body inside */
+    const HP = waist(43, 39, -80, 70, 14, 14, 10), FP = waist(37.5, 33.5, -74, 64, 9, 9, 10);
+    g += `<path d="${HP}" fill="#d62828" stroke="#4a0808" stroke-width="1.6" stroke-linejoin="round"/>`;
+    g += `<path d="${HP}" fill="url(#dmm-gloss)" stroke="none"/>`;
+    g += `<path d="${FP}" fill="#17191d" stroke="#050607" stroke-width="1.2" stroke-linejoin="round"/>`;
+    /* brand badge (red) top left, model top right */
+    g += `<rect x="-31" y="-72.5" width="19" height="6" rx="1.2" fill="#d62828"/>` + tx(-21.5, -68, BRAND, 4.2, '#ffffff', { b: 1 });
+    g += tx(28, -68, MODEL, 4.6, '#e6e9ee', { a: 'end', b: 1 });
+    /* backlight glow spilling out of the window */
+    if (lit) g += '<rect x="-40" y="-72" width="80" height="52" rx="12" fill="url(#dmm-glow)" stroke="none"/>';
+    /* LCD window */
+    g += '<rect x="-31" y="-64" width="62" height="33" rx="3" fill="#06080a" stroke="#000" stroke-width="1"/>';
+    g += `<rect x="-29" y="-62" width="58" height="29" rx="2" fill="${lit ? 'url(#dmm-lcdlit)' : (lcdOn ? '#bcc4ae' : '#aeb7a2')}" stroke="${lit ? '#e8ffb8' : '#0b0d10'}" stroke-width=".8"/>`;
+    g += `<rect x="-29" y="-62" width="58" height="9" rx="2" fill="#ffffff" opacity="${lit ? '.22' : '.10'}"/>`;
     /* 7-segment digits (seg7.js); unlit segments are ghosted like a real LCD */
-    g += window.SEG7 ? SEG7.holder(p, off ? '' : f.t, { x: -28, y: -50.5, w: 42, h: 16, n: 5, on: '#1b1f1a', off: 'rgba(30,36,28,.15)' })
-      : `<text${fx(p, 'txt')} x="15" y="-38.5" text-anchor="end" font-size="13" font-weight="700" fill="#10281a" ${mono}>${esc(off ? '' : f.t)}</text>`;
-    g += `<text${fx(p, 'dmmu')} x="28" y="-38.5" text-anchor="end" font-size="6.6" font-weight="700" fill="#10281a" ${mono}>${esc(off ? '' : (f.u || ''))}</text>`;
+    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -28, y: -51.5, w: 42, h: 16, n: 5, on: lit ? '#0c1608' : '#1b1f1a', off: lit ? 'rgba(20,40,10,.14)' : 'rgba(30,36,28,.15)' }))
+      : `<text${held ? '' : fx(p, 'txt')} x="15" y="-39" text-anchor="end" font-size="13" font-weight="700" fill="${lit ? '#0c1608' : ink}" ${mono}>${esc(off ? '' : shown.t)}</text>`;
+    g += `<text${held ? '' : fx(p, 'dmmu')} x="28" y="-39" text-anchor="end" font-size="6.6" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
     if (!off) {
-      g += tx(-26, -52, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 6, '#10281a', { a: 'start', b: 1, m: 1 });
-      g += tx(-26, -31.4, 'AUTO', 4.6, '#10281a', { a: 'start', b: 1, m: 1 });
-      if (I.ac) g += tx(-4, -31.4, 'RMS', 4.6, '#10281a', { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -35.2, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      if (held) g += tx(27, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
+      if (I.ac) g += tx(-5, -35.2, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
     }
-    /* analog-style bar scale under the digits */
-    g += '<path d="M-26 -34H27" stroke="#10281a" stroke-width=".4" opacity=".35"/>';
-    /* function buttons */
-    ['HOLD', 'RANGE', 'REL'].forEach((b, i) => { const x = -23 + i * 23; g += `<rect x="${x - 9}" y="-24" width="18" height="7" rx="2.4" fill="#3a3f48" stroke="#000" stroke-width=".7"/>` + tx(x, -18.9, b, 3.8, '#dfe4ea', { b: 1 }); });
+    /* function buttons: orange HOLD (left), blue light (right) with the sun above it */
+    const H = BTN.hold, L = BTN.light;
+    g += tx(H.x + H.w / 2, -28.4, 'HOLD', 3.8, '#f4f6f8', { b: 1 });
+    g += `<rect data-role="dmmhold" x="${H.x}" y="${H.y}" width="${H.w}" height="${H.h}" rx="2.6" fill="${held ? '#ffc065' : '#f08a24'}" stroke="#000" stroke-width=".7" style="cursor:pointer"/><rect x="${H.x + 1}" y="${H.y + .8}" width="${H.w - 2}" height="2.2" rx="1.1" fill="#fff" opacity="${held ? '.55' : '.28'}" pointer-events="none"/>`;
+    if (held) g += `<rect x="${H.x - 1.5}" y="${H.y - 1.5}" width="${H.w + 3}" height="${H.h + 3}" rx="3.6" fill="none" stroke="#ffc065" stroke-width=".8" opacity=".7" pointer-events="none"/>`;
+    g += sun(L.x + L.w / 2, -28.6, lit ? '#9fd8ff' : '#e9edf2');
+    g += `<rect data-role="dmmlight" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2.6" fill="${lit ? '#8fd0ff' : '#3d9be6'}" stroke="#000" stroke-width=".7" style="cursor:pointer"/><rect x="${L.x + 1}" y="${L.y + .8}" width="${L.w - 2}" height="2.2" rx="1.1" fill="#fff" opacity="${lit ? '.55' : '.28'}" pointer-events="none"/>`;
+    if (lit) g += `<rect x="${L.x - 1.5}" y="${L.y - 1.5}" width="${L.w + 3}" height="${L.h + 3}" rx="3.6" fill="none" stroke="#8fd0ff" stroke-width=".8" opacity=".7" pointer-events="none"/>`;
     g += dial(mode);
     g += jacks(mode);
     g += leads(mode);
-    g += `<circle${fx(p, 'pwr')} cx="31" cy="-70.5" r="1.6" fill="${lcdOn ? '#46ff7a' : '#1b3a25'}"/>`;
+    g += `<circle${fx(p, 'pwr')} cx="33" cy="-69.5" r="1.3" fill="${lcdOn ? '#46ff7a' : '#1b3a25'}"/>`;
     return g;
   }
 
@@ -174,6 +222,8 @@
     const svg = $id('svg'); if (!svg) return;
     const d = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); d.id = 'dmmDefs';
     d.innerHTML = '<radialGradient id="dmm-knob" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#4a505a"/><stop offset=".55" stop-color="#23272d"/><stop offset="1" stop-color="#0d0f12"/></radialGradient>' +
+      '<radialGradient id="dmm-lcdlit" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#f6ffd6"/><stop offset=".6" stop-color="#d4f59c"/><stop offset="1" stop-color="#a9d96a"/></radialGradient>' +
+      '<radialGradient id="dmm-glow" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#d8ff8a" stop-opacity=".55"/><stop offset="1" stop-color="#d8ff8a" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="dmm-gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>';
     svg.insertBefore(d, svg.firstChild);
   }
@@ -221,7 +271,7 @@
   function setMode(p, mode) {
     if (!INFO[mode] || modeOf(p) === mode && modeOfName(p.n) === mode) return;
     const was = outputOn();
-    mutate(() => { apply(p, mode); });
+    mutate(() => { apply(p, mode); p.hd = false; });
     if (was) setTimeout(() => { if (window.CIRC) window.CIRC.rerun = true; try { const b = $id('bRunSim'); if (b) b.click(); } finally { if (window.CIRC) window.CIRC.rerun = false; } }, 40);
   }
   /* a duplicated DMM keeps the dial position: newName() only knows the prefix, so fix name + value afterwards */
@@ -268,6 +318,32 @@
     setMode(p, best);
   });
 
+  /* ---------- click on the buttons: light (blue) = backlight on / off (p.lt), HOLD (orange) = freeze / release the reading (p.hd) ---------- */
+  let btnDown = null;
+  $id('svg').addEventListener('pointerdown', (e) => {
+    btnDown = null;
+    if (e.button !== 0 || e.shiftKey || e.altKey || S.tool !== 'select' || S.wire) return;
+    const [wx, wy] = toWorld(e);
+    if (pinAt(wx, wy, 7)) return;
+    const p = partAt(wx, wy);
+    if (!p || p.t !== 'DMM') return;
+    const [lx, ly] = toLocal(p, wx, wy), m = 2.5;                           /* a little margin: easier to hit */
+    const hit = (B) => lx >= B.x - m && lx <= B.x + B.w + m && ly >= B.y - m && ly <= B.y + B.h + m;
+    const which = hit(BTN.light) ? 'light' : hit(BTN.hold) ? 'hold' : '';
+    if (which) btnDown = { id: p.id, which, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointerup', (e) => {
+    const d = btnDown; btnDown = null;
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;      /* a drag moves the part, it does not press the button */
+    const p = S.M.parts.find((q) => q.id === d.id); if (!p || p.bn) return;
+    if (d.which === 'light') p.lt = !p.lt;                                    /* only the picture changes: the simulation keeps running */
+    else if (modeOf(p) !== 'off') {                                           /* HOLD does nothing while the meter is OFF */
+      if (p.hd) { p.hd = false; p.hv = ''; p.hu = ''; }
+      else { const f = (window.FX && FX.get) ? FX.get(p) : { t: '', u: '' }; p.hd = true; p.hv = f.t || ''; p.hu = f.u || ''; }   /* freeze what is on the LCD now */
+    }
+    try { draw(); } catch (err) { /* ignore */ }
+  });
+
   /* ---------- inspector ---------- */
   const baseInspect = window.inspect;
   window.inspect = function () {
@@ -278,7 +354,7 @@
       const P = $id('pProp'), head = P.querySelector('.ph'), m = modeOf(p);
       const fv = $id('fV'); if (fv) { fv.readOnly = true; if (fv.parentNode) fv.parentNode.firstChild.textContent = 'Internal element (set by the dial)'; }
       const h = `<div class="field">Dial position<select id="dmmMode">${MODES.map((k) => `<option value="${k}" ${k === m ? 'selected' : ''}>${INFO[k].lab}  ${INFO[k].name}</option>`).join('')}</select></div>
-        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 4 MΩ). <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions read true RMS of the AC part. OL = over-range (above 600 V, 10 A or 4 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
+        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it; click the blue button (sun) to switch the LCD backlight on / off. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 4 MΩ). <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions read true RMS of the AC part. OL = over-range (above 600 V, 10 A or 4 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
       if (head) head.insertAdjacentHTML('afterend', h);
     } catch (e) { /* inspector extras are optional */ }
   };
