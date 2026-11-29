@@ -19,7 +19,7 @@
    Click the dial on the canvas: a click on a dial label jumps to it, a click on the left / right half of the knob turns it
    one step anticlockwise / clockwise.  The Inspector has the same choice as a drop-down.
 
-   Body layout = UNI-T UT33C+ (red holster, black face, LCD on top, orange HOLD + blue LIGHT buttons, round dial, 3 jacks 10A / COM / VΩ mA). Click the blue light button: the LCD lights up (click again: off). The reading (live-effects.js) is shown on the LCD with 7-segment digits (seg7.js) in 3 3/4 digits (3999 counts) with auto-range, REAL-LIFE limits: V= OL above 600 V, V~ OL above 600 V, ohm OL above 4 Mohm, A OL above 10 A and SHORT at 100 A
+   Body layout = UNI-T UT33C+ (red holster, black face, LCD on top, orange HOLD + blue LIGHT buttons, round dial, 3 jacks 10A / COM / VΩ mA). Click the blue light button: the LCD lights up (click again: off). The reading (live-effects.js) is shown on the LCD with 7-segment digits (seg7.js) in 3 3/4 digits (3999 counts), digit style copied from the UT33C+ photo (seg7.js) with auto-range, REAL-LIFE limits: V= OL above 600 V, V~ OL above 600 V, ohm OL above 4 Mohm, A OL above 10 A and SHORT at 100 A
    (the meter burns at 100 A).  DMM.setRange('ext') switches to the extended simulator ranges (nA..kA, uV..MV, mohm..Mohm).  The part burns / short-circuits at 100 A (DMM.maxA()) (live-effects.js). */
 (function () {
   'use strict';
@@ -191,15 +191,15 @@
     g += `<rect x="-29" y="-62" width="58" height="29" rx="2" fill="${lit ? 'url(#dmm-lcdlit)' : (lcdOn ? '#bcc4ae' : '#aeb7a2')}" stroke="${lit ? '#e8ffb8' : '#0b0d10'}" stroke-width=".8"/>`;
     g += `<rect x="-29" y="-62" width="58" height="9" rx="2" fill="#ffffff" opacity="${lit ? '.22' : '.10'}"/>`;
     /* 7-segment digits (seg7.js); unlit segments are ghosted like a real LCD */
-    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -28, y: -51.5, w: 42, h: 16, n: 5, on: lit ? '#0c1608' : '#1b1f1a', off: lit ? 'rgba(20,40,10,.14)' : 'rgba(30,36,28,.15)' }))
+    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -27, y: -52, w: 55, h: 18, n: 5, bold: 0.11, slant: 5, dw: 0.76, gap: 0.12, on: lit ? '#0c1608' : '#15181a', off: 'none' }))
       : `<text${held ? '' : fx(p, 'txt')} x="15" y="-39" text-anchor="end" font-size="13" font-weight="700" fill="${lit ? '#0c1608' : ink}" ${mono}>${esc(off ? '' : shown.t)}</text>`;
-    g += `<text${held ? '' : fx(p, 'dmmu')} x="28" y="-39" text-anchor="end" font-size="6.6" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
+    g += `<text${held ? '' : fx(p, 'dmmu')} x="28.5" y="-56.6" text-anchor="end" font-size="5" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
     if (!off) {
       g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
-      g += tx(-27, -35.2, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
-      if (held) g += tx(27, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
-      if (I.ac) g += tx(-5, -35.2, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -33.6, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      if (held) g += tx(8, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
+      if (I.ac) g += tx(-5, -33.6, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
     }
     /* function buttons: orange HOLD (left), blue light (right) with the sun above it */
     const H = BTN.hold, L = BTN.light;
