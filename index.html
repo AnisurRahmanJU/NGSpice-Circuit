@@ -668,12 +668,12 @@ listEl.addEventListener('click',function(ev){
  var e=cur[+a.dataset.i];if(!e)return;
  if(openSim(e,a.href))ev.preventDefault();
 });
-/* click on the DMM or its background: open a random circuit from topic 18 (Measurement tools in circuits, examples 173-180) (HOLD and light buttons keep their own job) */
+/* click on the DMM or its background: open a random circuit from topic 18 (Measurement tools in circuits, examples 173-177) (HOLD and light buttons keep their own job) */
 var boardEl=dmmSvg.parentNode;
 boardEl.style.cursor='pointer';boardEl.title='Open Measurement tools in the simulator';
 boardEl.addEventListener('click',function(ev){
  if(ev.target.closest&&ev.target.closest('[data-role]'))return;
- var pool=EX.filter(function(x){return x[0]===17});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
+ var pool=EX.filter(function(x){return x[0]===17&&x[1]>=173&&x[1]<=177});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
 });
 listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
 listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
