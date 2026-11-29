@@ -668,12 +668,12 @@ listEl.addEventListener('click',function(ev){
  var e=cur[+a.dataset.i];if(!e)return;
  if(openSim(e,a.href))ev.preventDefault();
 });
-/* click on the DMM or its background: open the simulator with the example being previewed (HOLD and light buttons keep their own job) */
+/* click on the DMM or its background: always open topic 18 (Measurement tools in circuits), example 175 (HOLD and light buttons keep their own job) */
 var boardEl=dmmSvg.parentNode;
-boardEl.style.cursor='pointer';boardEl.title='Open this example in the simulator';
+boardEl.style.cursor='pointer';boardEl.title='Open Measurement tools in the simulator';
 boardEl.addEventListener('click',function(ev){
  if(ev.target.closest&&ev.target.closest('[data-role]'))return;
- var e=S.ex;openSim(e,e?href(e):'simulator/index.html');
+ var e=[17,175,'Resistance measurement in circuit'];openSim(e,href(e));
 });
 listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
 listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
