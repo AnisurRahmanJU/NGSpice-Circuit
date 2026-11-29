@@ -49,6 +49,11 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 .cta{background:var(--hero);color:#eaf1f8;text-align:center;padding:64px 0}.cta h2{margin:0 0 10px}.cta p{color:#b3c5d6;margin:0 0 24px}.cta .btns{justify-content:center}
 @media(max-width:900px){.hero .wrap,.about{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.band .wrap{grid-template-columns:1fr 1fr}.band .wrap>div:nth-child(2){border:0}}
 @media(max-width:600px){.steps{grid-template-columns:1fr}.mail a.m{font-size:17px}}
+/* three columns: same height */
+#examples .xs-mid{display:flex;flex-direction:column}
+#examples .xs-board{flex:1 1 auto;display:flex;align-items:center;justify-content:center}
+#examples .xs-board svg{flex:none}
+#examples .xs-plots .xs-panel{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
 /* footer: centered on mobile, default (left / right) on desktop */
 @media(max-width:700px){footer.site .wrap{justify-content:center;text-align:center}footer.site .wrap>div{width:100%}footer.site a{margin:0 8px}}
 </style></head>
@@ -75,7 +80,7 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 :root[data-theme="dark"] #examples{--xs-bg:#0f1823;--xs-ex:#241d40;--xs-exb:#43377a;--xs-exh:#c9b8ff;--xs-lnk:#b7a6ff;--xs-lnkh:#e2d9ff;--xs-sel:rgba(150,120,255,.22);--xs-board:#6f7336;--xs-hole:#4e5226;--xs-grid:#2c4258;--xs-mut:#98a9ba;--xs-p1:#2d2b14;--xs-p2:#132a3d;--xs-pb:rgba(255,255,255,.08);--xs-ink:#e7edf3}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #examples{--xs-bg:#0f1823;--xs-ex:#241d40;--xs-exb:#43377a;--xs-exh:#c9b8ff;--xs-lnk:#b7a6ff;--xs-lnkh:#e2d9ff;--xs-sel:rgba(150,120,255,.22);--xs-board:#6f7336;--xs-hole:#4e5226;--xs-grid:#2c4258;--xs-mut:#98a9ba;--xs-p1:#2d2b14;--xs-p2:#132a3d;--xs-pb:rgba(255,255,255,.08);--xs-ink:#e7edf3}}
 #examples .xs-mono{font-family:inherit}
-#examples .xs-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.78fr) minmax(0,1.1fr);gap:34px;align-items:start;max-width:1280px;margin:0 auto;padding:0 22px}
+#examples .xs-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.78fr) minmax(0,1.1fr);gap:34px;align-items:stretch;max-width:1280px;margin:0 auto;padding:0 22px}
 #examples .xs-list{background:var(--xs-ex);border:1px solid var(--xs-exb);border-radius:8px;padding:24px 20px 18px 26px;min-width:0}
 #examples .xs-list h2{margin:0 0 12px;font-size:clamp(26px,2.6vw,32px);letter-spacing:0;color:var(--xs-exh);font-weight:700}
 #examples .xs-list ul{list-style:none;margin:0;padding:0;transition:opacity .35s ease}
