@@ -344,6 +344,72 @@
     try { draw(); } catch (err) { /* ignore */ }
   });
 
+  /* ---------- turn the knob by dragging ----------
+     Press on the knob and move the mouse round it: the dial follows the pointer and clicks into the nearest position (OFF ... A~).
+     The turn is limited to the real stops (OFF on the left, A~ on the right), it cannot jump through the gap at the bottom.
+     A drag that starts anywhere else on the DMM still moves the part; a plain click on the knob still steps it left / right. */
+  let knobDrag = null;
+  const kAng = (lx, ly) => Math.atan2(lx, -(ly - DY)) * 180 / Math.PI;               /* 0 = up, clockwise = positive (same as INFO[].ang) */
+  $id('svg').addEventListener('pointerdown', (e) => {
+    knobDrag = null;
+    if (e.button !== 0 || e.shiftKey || e.altKey || S.tool !== 'select' || S.wire) return;
+    const [wx, wy] = toWorld(e);
+    if (pinAt(wx, wy, 7)) return;
+    const p = partAt(wx, wy);
+    if (!p || p.t !== 'DMM' || p.bn) return;
+    const [lx, ly] = toLocal(p, wx, wy);
+    if (Math.hypot(lx, ly - DY) > 17.5) return;                                     /* the knob only */
+    knobDrag = { id: p.id, x: e.clientX, y: e.clientY, a: kAng(lx, ly), k: INFO[modeOf(p)].ang, moved: false };
+    e.stopPropagation();                                                            /* the part must not start moving */
+    if (!S.sel.has(p.id)) { S.sel = new Set([p.id]); S.selW = null; S.selNet = null; try { draw(); inspect(); } catch (err) { /* ignore */ } }
+  }, true);
+  addEventListener('pointermove', (e) => {
+    const d = knobDrag; if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 4) return;      /* below 4 px it is still a click */
+    const p = S.M.parts.find((q) => q.id === d.id); if (!p || p.bn) { knobDrag = null; return; }
+    d.moved = true; down = null;                                                    /* a drag is not a click: no step on release */
+    const [wx, wy] = toWorld(e), [lx, ly] = toLocal(p, wx, wy);
+    if (Math.hypot(lx, ly - DY) < 3) return;                                        /* too close to the centre: angle is undefined */
+    const a = kAng(lx, ly); let da = a - d.a; da = ((da + 540) % 360) - 180; d.a = a;
+    d.k = Math.max(INFO[MODES[0]].ang, Math.min(INFO[MODES[MODES.length - 1]].ang, d.k + da));
+    let best = MODES[0], bd = 1e9;
+    MODES.forEach((k) => { const dd = Math.abs(INFO[k].ang - d.k); if (dd < bd) { bd = dd; best = k; } });
+    if (best !== modeOf(p)) setMode(p, best);
+  }, true);
+  addEventListener('pointerup', () => { knobDrag = null; }, true);
+  addEventListener('pointercancel', () => { knobDrag = null; }, true);
+
+  /* ---------- hand (finger) cursor over everything that can be clicked on the DMM: dial labels, knob, HOLD and light buttons ----------
+     The part body has the "move" cursor, so the hand is forced with a class on the svg while the mouse is over a hot spot.
+     The hot spots are exactly the ones the click handlers above use. */
+  (function () {
+    const svg = $id('svg');
+    if (!svg) return;
+    if (!document.getElementById('dmmHandCss')) {
+      const st = document.createElement('style'); st.id = 'dmmHandCss';
+      st.textContent = '#svg.dmm-hand,#svg.dmm-hand *{cursor:pointer!important}';
+      document.head.appendChild(st);
+    }
+    let on = false;
+    const set = (v) => { if (v !== on) { on = v; svg.classList.toggle('dmm-hand', v); } };
+    svg.addEventListener('pointermove', (e) => {
+      try {
+        if (knobDrag) { set(true); return; }                                             /* turning the knob: keep the hand */
+        if (e.buttons || e.shiftKey || e.altKey || S.tool !== 'select' || S.wire) { set(false); return; }
+        const [wx, wy] = toWorld(e);
+        if (pinAt(wx, wy, 7)) { set(false); return; }
+        const p = partAt(wx, wy);
+        if (!p || p.t !== 'DMM' || p.bn) { set(false); return; }
+        const [lx, ly] = toLocal(p, wx, wy), m = 2.5;
+        const hit = (B) => lx >= B.x - m && lx <= B.x + B.w + m && ly >= B.y - m && ly <= B.y + B.h + m;
+        if (hit(BTN.light) || hit(BTN.hold)) { set(true); return; }                       /* HOLD / light buttons */
+        if (Math.hypot(lx, ly - DY) <= 19) { set(true); return; }                         /* the knob */
+        set(MODES.some((k) => { const a = INFO[k].ang * Math.PI / 180; return Math.hypot(lx - Math.sin(a) * 32, ly - (DY - Math.cos(a) * 32)) < 13; }));   /* a dial label */
+      } catch (err) { set(false); }
+    }, true);
+    svg.addEventListener('pointerleave', () => set(false));
+  })();
+
   /* ---------- inspector ---------- */
   const baseInspect = window.inspect;
   window.inspect = function () {
