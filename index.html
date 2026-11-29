@@ -642,28 +642,38 @@ function loop(){
 }
 listEl.addEventListener('mouseover',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
 listEl.addEventListener('focusin',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
-/* click: open the simulator and select the exact topic + example that was clicked (the simulator page itself falls back to topic 1 / example 1) */
-listEl.addEventListener('click',function(ev){
- var a=ev.target.closest('a');if(!a||ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
- var e=cur[+a.dataset.i];if(!e)return;
- var w=window.open(a.href,'_blank');if(!w)return;          /* popup blocked: the normal link still opens */
- ev.preventDefault();
+/* open the simulator and select the exact topic + example (the simulator page itself falls back to topic 1 / example 1) */
+function openSim(e,url){
+ var w=window.open(url,'_blank');if(!w)return false;      /* popup blocked: caller lets the normal link open */
  var tries=0,ok=0;
- function fire(el,d){if(typeof el.onchange==='function')el.onchange();else el.dispatchEvent(new w.Event('change',{bubbles:true}))}
+ function fire(el){if(typeof el.onchange==='function')el.onchange();else el.dispatchEvent(new w.Event('change',{bubbles:true}))}
  var iv=setInterval(function(){tries++;
   try{
    var d=w.document,tp=d.getElementById('topic'),ex=d.getElementById('exsel');
-   if(tp&&ex&&tp.options.length>e[0]){
-    if(tp.value!==String(e[0])){tp.value=String(e[0]);fire(tp,d);ok=0}
+   if(e&&tp&&ex&&tp.options.length>e[0]){
+    if(tp.value!==String(e[0])){tp.value=String(e[0]);fire(tp);ok=0}
     else{
      var pick=null,k,o;
      for(k=0;k<ex.options.length&&!pick;k++){o=ex.options[k];if(o.value===String(e[1])||o.text.indexOf(e[1]+'.')===0)pick=o}
-     if(pick){if(ex.value!==pick.value){ex.value=pick.value;fire(ex,d);ok=0}else if(++ok>=4)clearInterval(iv)}
+     if(pick){if(ex.value!==pick.value){ex.value=pick.value;fire(ex);ok=0}else if(++ok>=4)clearInterval(iv)}
     }
    }
   }catch(err){}
   if(tries>80||w.closed)clearInterval(iv);
  },250);
+ return true;
+}
+listEl.addEventListener('click',function(ev){
+ var a=ev.target.closest('a');if(!a||ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+ var e=cur[+a.dataset.i];if(!e)return;
+ if(openSim(e,a.href))ev.preventDefault();
+});
+/* click on the DMM or its background: open the simulator with the example being previewed (HOLD and light buttons keep their own job) */
+var boardEl=dmmSvg.parentNode;
+boardEl.style.cursor='pointer';boardEl.title='Open this example in the simulator';
+boardEl.addEventListener('click',function(ev){
+ if(ev.target.closest&&ev.target.closest('[data-role]'))return;
+ var e=S.ex;openSim(e,e?href(e):'simulator/index.html');
 });
 listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
 listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
