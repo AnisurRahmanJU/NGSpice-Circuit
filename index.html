@@ -545,10 +545,18 @@ var S={ex:null,dmm:{mode:'dv',val:1,lit:false,hd:false,hv:'',hu:''},kind:'sweep'
 var dmmSvg=document.getElementById('xsDmm'),capEl=document.getElementById('xsCap'),exEl=document.getElementById('xsEx');
 var DEFS='<defs><radialGradient id="dmm-knob" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#4a505a"/><stop offset=".55" stop-color="#23272d"/><stop offset="1" stop-color="#0d0f12"/></radialGradient><radialGradient id="dmm-lcdlit" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#f6ffd6"/><stop offset=".6" stop-color="#d4f59c"/><stop offset="1" stop-color="#a9d96a"/></radialGradient><radialGradient id="dmm-glow" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#d8ff8a" stop-opacity=".55"/><stop offset="1" stop-color="#d8ff8a" stop-opacity="0"/></radialGradient><linearGradient id="dmm-gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>';
 /* the resistor under test: its leads touch the two probe tips (x = -20 and +20, y = 90) */
-var RESISTOR='<g><path d="M-26 91H26" stroke="#aab2bd" stroke-width="1.7" stroke-linecap="round"/><g transform="translate(0 91) scale(.55) translate(0 -91)">'+
- '<path d="M-14 91 C-18 91 -19 84 -13 84 H13 C19 84 18 91 18 91 C18 91 19 98 13 98 H-13 C-19 98 -18 91 -14 91Z" fill="#e3cf9e" stroke="#7a6636" stroke-width=".8"/>'+
- '<rect id="xsB0" x="-10" y="84.4" width="3.2" height="13.2" style="transition:fill .7s"/><rect id="xsB1" x="-4.6" y="84.2" width="3.2" height="13.6" style="transition:fill .7s"/><rect id="xsB2" x="0.8" y="84.2" width="3.2" height="13.6" style="transition:fill .7s"/><rect id="xsB3" x="8.4" y="84.4" width="3.2" height="13.2" style="transition:fill .7s"/>'+
- '<path d="M-13 85.2H13" stroke="#fff" stroke-width="1.6" opacity=".35" stroke-linecap="round"/></g></g>';
+var RESISTOR='<g>'+
+ '<defs><linearGradient id="xsRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0deb5"/><stop offset=".55" stop-color="#e6d0a0"/><stop offset="1" stop-color="#b99c64"/></linearGradient>'+
+ '<linearGradient id="xsRc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3c995"/><stop offset=".6" stop-color="#d6b982"/><stop offset="1" stop-color="#b8975c"/></linearGradient></defs>'+
+ '<path d="M-26 91H26" stroke="#7a7f88" stroke-width="2.2" stroke-linecap="round"/><path d="M-26 91H26" stroke="#e3e8f0" stroke-width=".9" stroke-linecap="round"/>'+
+ '<rect x="-12" y="86.65" width="24" height="8.7" rx=".8" fill="url(#xsRb)"/>'+
+ '<rect id="xsB0" x="-7.9" y="86.65" width="2.3" height="8.7"  style="transition:fill .7s"/><rect id="xsB1" x="-3.7" y="86.65" width="2.3" height="8.7" style="transition:fill .7s"/><rect id="xsB2" x=".4" y="86.65" width="2.3" height="8.7" style="transition:fill .7s"/><rect id="xsB3" x="6.9" y="86.65" width="2.3" height="8.7" style="transition:fill .7s"/>'+
+ '<rect x="-12" y="86.65" width="24" height="8.7" rx=".8" fill="none" stroke="#6b6256" stroke-width=".35" opacity=".45"/>'+
+ '<path d="M-11 87.6H11" stroke="#fff" stroke-width=".7" opacity=".35" stroke-linecap="round"/>'+
+ '<rect x="-17" y="85" width="6.8" height="12" rx="3.2" fill="url(#xsRc)" stroke="#6b6256" stroke-width=".9" stroke-opacity=".85"/>'+
+ '<rect x="10.2" y="85" width="6.8" height="12" rx="3.2" fill="url(#xsRc)" stroke="#6b6256" stroke-width=".9" stroke-opacity=".85"/>'+
+ '<path d="M-15.6 87H-12.6M11.6 87H14.6" stroke="#fff" stroke-width=".8" opacity=".4" stroke-linecap="round"/>'+
+ '</g>';
 /* resistor colour code: digit colours, multiplier (x10^n) and tolerance band */
 var CC={0:'#111111',1:'#8b4513',2:'#d62828',3:'#f08a24',4:'#f2c94c',5:'#2f9e44',6:'#2f6fdf',7:'#8b5cf6',8:'#8a8f98',9:'#f4f4f4'},CN=['black','brown','red','orange','yellow','green','blue','violet','grey','white'];
 var E12D=[10,12,15,18,22,27,33,39,47,56,68,82],R={nom:1000,tolName:'gold',tolPct:5,names:[]};
