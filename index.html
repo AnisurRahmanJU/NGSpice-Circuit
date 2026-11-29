@@ -49,14 +49,16 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 .cta{background:var(--hero);color:#eaf1f8;text-align:center;padding:64px 0}.cta h2{margin:0 0 10px}.cta p{color:#b3c5d6;margin:0 0 24px}.cta .btns{justify-content:center}
 @media(max-width:900px){.hero .wrap,.about{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.band .wrap{grid-template-columns:1fr 1fr}.band .wrap>div:nth-child(2){border:0}}
 @media(max-width:600px){.steps{grid-template-columns:1fr}.mail a.m{font-size:17px}}
+/* footer: centered on mobile, default (left / right) on desktop */
+@media(max-width:700px){footer.site .wrap{justify-content:center;text-align:center}footer.site .wrap>div{width:100%}footer.site a{margin:0 8px}}
 </style></head>
 <body data-page="home"><div id="site-header"></div>
 <main>
 <div class="hero"><div class="wrap">
  <div>
   <span class="badge">190 examples &middot; 19 topics &middot; Free to Use</span>
-  <h1>Realistic circuit simulation with NGSpice</h1>
-  <p style="text-align:justify;" class="lead">Draw a circuit to get its NGSpice netlist, or write the netlist and see the realistic components based on circuit. Parts glow, spin, measure and burn out just like a real lab inspired by <a style="color: orange;" href="https://dcaclab.com" target="_blank" rel="noopener"><b>DCAClab Circuit Simulator.</b></a></p>
+  <h1>Intuitive Power Tools</h1>
+  <p style="text-align:justify;" class="lead">Simulate and plot in your browser to verify a circuit before you build it.</p>
   <div class="btns"><a class="btn p" href="simulator/index.html" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> Open Simulator</a><a class="btn g" href="docs.html"><i class="fa-solid fa-file-lines"></i> Read the Docs</a><a class="btn g" href="manual.html"><i class="fa-solid fa-book-open"></i> User Manual</a></div>
  </div>
  <div class="screen"><div class="bar"><i></i><i></i><i></i><b>Live simulator &middot; Amplitude Modulation</b><a style ="color: orange;" href="simulator/index.html" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square" style="width:auto;height:auto;background:none;border-radius:0"></i> Open Simulator</a></div>
@@ -65,6 +67,588 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 
 <div class="band"><div class="wrap"><div><b>190</b><span>Ready examples</span></div><div><b>19</b><span>Learning topics</span></div><div><b>0</b><span>Installation needed</span></div><div><b>MIT</b><span>MIT license Terms</span></div></div></div>
 
+
+<!-- ============ LIVE EXAMPLES · DMM · VIRTUSCOPE GRAPHS (inline CSS + inline JS) ============ -->
+<style>
+#examples{--xs-bg:#fff;--xs-ex:#efe9fb;--xs-exb:#d3c6f1;--xs-exh:#4b2fa3;--xs-lnk:#5a38d6;--xs-lnkh:#35199e;--xs-sel:rgba(124,77,255,.16);--xs-board:#c9cd7a;--xs-hole:#a9ae52;--xs-grid:#c3d0de;--xs-mut:#566475;
+ --xs-p1:#fdf8c6;--xs-p2:#d5e8f6;--xs-pb:rgba(0,0,0,.06);--xs-ink:#16202c;padding:56px 0 64px;background:var(--xs-bg);border-bottom:1px solid var(--line)}
+:root[data-theme="dark"] #examples{--xs-bg:#0f1823;--xs-ex:#241d40;--xs-exb:#43377a;--xs-exh:#c9b8ff;--xs-lnk:#b7a6ff;--xs-lnkh:#e2d9ff;--xs-sel:rgba(150,120,255,.22);--xs-board:#6f7336;--xs-hole:#4e5226;--xs-grid:#2c4258;--xs-mut:#98a9ba;--xs-p1:#2d2b14;--xs-p2:#132a3d;--xs-pb:rgba(255,255,255,.08);--xs-ink:#e7edf3}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #examples{--xs-bg:#0f1823;--xs-ex:#241d40;--xs-exb:#43377a;--xs-exh:#c9b8ff;--xs-lnk:#b7a6ff;--xs-lnkh:#e2d9ff;--xs-sel:rgba(150,120,255,.22);--xs-board:#6f7336;--xs-hole:#4e5226;--xs-grid:#2c4258;--xs-mut:#98a9ba;--xs-p1:#2d2b14;--xs-p2:#132a3d;--xs-pb:rgba(255,255,255,.08);--xs-ink:#e7edf3}}
+#examples .xs-mono{font-family:inherit}
+#examples .xs-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.78fr) minmax(0,1.1fr);gap:34px;align-items:start;max-width:1280px;margin:0 auto;padding:0 22px}
+#examples .xs-list{background:var(--xs-ex);border:1px solid var(--xs-exb);border-radius:8px;padding:24px 20px 18px 26px;min-width:0}
+#examples .xs-list h2{margin:0 0 12px;font-size:clamp(26px,2.6vw,32px);letter-spacing:0;color:var(--xs-exh);font-weight:700}
+#examples .xs-list ul{list-style:none;margin:0;padding:0;transition:opacity .35s ease}
+#examples .xs-list ul.fade{opacity:0}
+#examples .xs-list li{margin:0}
+#examples .xs-list a{display:block;padding:6.5px 10px 6.5px 14px;margin-left:-4px;border-left:3px solid transparent;border-radius:0 6px 6px 0;color:var(--xs-lnk);font-size:14.2px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere;transition:background .2s,border-color .2s}
+#examples .xs-list a:hover,#examples .xs-list a:focus-visible{color:var(--xs-lnkh);text-decoration:underline;outline:none}
+#examples .xs-list a.on{background:var(--xs-sel);border-left-color:var(--xs-lnk)}
+#examples .xs-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--xs-exb);font-size:12.5px;color:var(--xs-mut)}
+#examples .xs-tools button{font:inherit;font-weight:600;cursor:pointer;background:transparent;color:var(--xs-lnk);border:1px solid var(--xs-exb);border-radius:6px;padding:5px 11px}
+#examples .xs-tools button:hover{background:var(--xs-sel)}
+#examples .xs-mid{min-width:0}
+#examples .xs-mid h3{margin:2px 0 8px;font-size:clamp(20px,2vw,25px);color:var(--xs-ink);letter-spacing:0}
+#examples .xs-mid p.t{margin:0 0 26px;font-size:clamp(15px,1.5vw,18px);line-height:1.6;color:var(--xs-ink)}
+#examples .xs-board{border-radius:14px;overflow:hidden;background-color:#0d141d;background-image:radial-gradient(circle,#3b4c60 0 1.6px,transparent 2px);background-size:16px 16px;background-position:8px 8px;border:1px solid rgba(255,255,255,.08);box-shadow:0 12px 34px rgba(0,0,0,.35)}
+#examples .xs-board svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#examples .xs-cap{margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--xs-mut)}
+#examples .xs-cap b{color:var(--xs-ink)}
+#examples .xs-plots{display:flex;flex-direction:column;gap:26px;min-width:0}
+#examples .xs-panel{border-radius:14px;padding:6px 6px 2px;border:1px solid var(--xs-pb);overflow:hidden;min-width:0}
+#examples .xs-panel.p1{background:var(--xs-p1)}#examples .xs-panel.p2{background:var(--xs-p2)}
+#examples .xs-leg{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;font:11px/1.2 inherit;color:var(--xs-ink);padding:6px 4px 0}
+#examples .xs-leg i{display:inline-block;width:38px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+#examples .xs-panel svg{display:block;width:100%;height:auto}
+#examples .xs-rd{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;font:11px/1.3 inherit;color:var(--xs-ink);padding:0 6px 6px;min-height:19px}
+#examples .xs-plots .xs-note{font-size:12px;color:var(--xs-mut);margin:-12px 4px 0}
+@media(max-width:1060px){#examples .xs-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#examples .xs-plots{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:22px}#examples .xs-plots .xs-note{grid-column:1/-1;margin:-8px 4px 0}}
+@media(max-width:720px){#examples .xs-grid{grid-template-columns:minmax(0,1fr);gap:28px}#examples .xs-plots{grid-template-columns:1fr}#examples .xs-board{max-width:360px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){#examples .xs-list ul{transition:none}}
+</style>
+
+<section id="examples" aria-label="Live examples, multimeter and graphs"><div class="xs-grid xs-mono">
+ <!-- column 1: examples picked at random from the simulator -->
+ <div class="xs-list">
+  <h2>Examples</h2>
+  <ul id="xsList" aria-label="Random simulator examples"></ul>
+  <div class="xs-tools"><button type="button" id="xsShuffle" title="Pick 15 new random examples"><i class="fa-solid fa-shuffle"></i> Shuffle</button><span>Hover an example to preview it &middot; click to open it in the simulator</span></div>
+ </div>
+ <!-- column 2: DMM from dmm.js -->
+ <div class="xs-mid">
+  <h3>Realistic Measurement Tools</h3>
+  <p class="t">Interactive meters in a lab-style environment: touch the probes to a part and read voltage, current or resistance just as you would on a real bench.</p>
+  <div class="xs-board"><svg id="xsDmm" viewBox="-62 -86 124 190" role="img" aria-label="Digital multimeter measuring a resistor"></svg></div>
+  <div class="xs-cap" id="xsCap" aria-live="polite"></div>
+ </div>
+ <!-- column 3: VirtuScope-style graphs -->
+ <div class="xs-plots">
+  <div class="xs-panel p1"><div class="xs-leg" id="xsLeg1"></div><div id="xsPl1"></div><div class="xs-rd" id="xsRd1"></div></div>
+  <div class="xs-panel p2"><div class="xs-leg" id="xsLeg2"></div><div id="xsPl2"></div><div class="xs-rd" id="xsRd2"></div></div>
+  <div class="xs-note" id="xsEx"></div>
+ </div>
+</div></section>
+
+<script>
+/* ---------- seg7.js (7-segment LCD digits, copied from the simulator) ---------- */
+(function () {
+  'use strict';
+
+  /* segments:  a = top, b = top right, c = bottom right, d = bottom, e = bottom left, f = top left, g = middle */
+  const GLYPH = {
+    '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcfgd',
+    '-': 'g', '_': 'd', ' ': '',
+    O: 'abcdef', L: 'def', S: 'afgcd', H: 'bcefg', R: 'eg', T: 'defg', E: 'adefg', F: 'aefg', A: 'abcefg', C: 'adef', U: 'bcdef',
+    P: 'abefg', N: 'ceg', I: 'ef', B: 'cdefg', D: 'bcdeg', G: 'acdef', Y: 'bcdfg'
+  };
+
+  /* text -> cells.  A '.' lights the dot of the cell before it.  Only the number (or the word) is kept: '3.30 mV' -> '3.30'. */
+  function cells(text, n) {
+    let s = String(text == null ? '' : text).trim();
+    const num = /^[-+]?(\d+\.?\d*|\.\d+)/.exec(s);
+    if (num) s = num[0].replace(/^\+/, '');
+    else { const w = /^[A-Za-z\- ]+/.exec(s); s = w ? w[0].trim().toUpperCase() : ''; }
+    const out = [];
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '.') { if (out.length && !out[out.length - 1].dp) out[out.length - 1].dp = true; else out.push({ c: ' ', dp: true }); continue; }
+      if (GLYPH[c] !== undefined) out.push({ c, dp: false });
+    }
+    n = n || 5;
+    return out.length > n ? out.slice(out.length - n) : out;                 /* too long: the left digits fall off */
+  }
+
+  const f1 = (v) => (Math.round(v * 100) / 100).toString();
+  const hseg = (x1, x2, y, t) => `${f1(x1)},${f1(y)} ${f1(x1 + t / 2)},${f1(y - t / 2)} ${f1(x2 - t / 2)},${f1(y - t / 2)} ${f1(x2)},${f1(y)} ${f1(x2 - t / 2)},${f1(y + t / 2)} ${f1(x1 + t / 2)},${f1(y + t / 2)}`;
+  const vseg = (y1, y2, x, t) => `${f1(x)},${f1(y1)} ${f1(x + t / 2)},${f1(y1 + t / 2)} ${f1(x + t / 2)},${f1(y2 - t / 2)} ${f1(x)},${f1(y2)} ${f1(x - t / 2)},${f1(y2 - t / 2)} ${f1(x - t / 2)},${f1(y1 + t / 2)}`;
+
+  /* the 7 polygons of one digit of size gw x h (origin = top left of the digit) */
+  function polys(gw, h, t, gp) {
+    const g = t * gp, ym = h / 2, x1 = t / 2 + g, x2 = gw - t / 2 - g;
+    return {
+      a: hseg(x1, x2, t / 2, t), g: hseg(x1, x2, ym, t), d: hseg(x1, x2, h - t / 2, t),
+      f: vseg(t / 2 + g, ym - g, t / 2, t), b: vseg(t / 2 + g, ym - g, gw - t / 2, t),
+      e: vseg(ym + g, h - t / 2 - g, t / 2, t), c: vseg(ym + g, h - t / 2 - g, gw - t / 2, t)
+    };
+  }
+
+  /* markup of the digits (without the outer <g>) */
+  function body(text, o) {
+    const n = Math.max(1, o.n | 0 || 5), x = +o.x || 0, y = +o.y || 0, w = +o.w || 40, h = +o.h || 14;
+    let cw = w / n; if (o.uw && +o.uw > 0) cw = Math.min(cw, +o.uw);
+    const gw = cw * (+o.dw > 0 ? +o.dw : 0.76), t = Math.max(0.6, h * (o.bold || 0.11)), P = polys(gw, h, t, o.gap == null ? 0.12 : +o.gap), list = cells(text, n);
+    const k = Math.tan((o.slant == null ? 5 : +o.slant) * Math.PI / 180);
+    const on = o.on || '#1b1f1a', off = o.off || 'none';
+    const right = x + w;                                                      /* digits are right-aligned */
+    let s = `<g transform="matrix(1 0 ${f1(-k)} 1 ${f1(k * (y + h / 2))} 0)">`;
+    for (let i = 0; i < n; i++) {
+      const cell = list[i - (n - list.length)], x0 = right - (n - i) * cw, lit = cell ? GLYPH[cell.c] : '';
+      s += `<g transform="translate(${f1(x0)} ${f1(y)})">`;
+      'abcdefg'.split('').forEach((q) => { s += `<polygon points="${P[q]}" fill="${lit.indexOf(q) >= 0 ? on : off}"/>`; });
+      const dd = t * 0.95, dx = gw + (cw - gw) * 0.5 - dd * 0.1;
+      s += `<rect x="${f1(dx)}" y="${f1(h - dd)}" width="${f1(dd)}" height="${f1(dd)}" fill="${cell && cell.dp ? on : off}"/></g>`;
+    }
+    return s + '</g>';
+  }
+
+  const ATTR = ['x', 'y', 'w', 'h', 'n', 'uw', 'on', 'off', 'slant', 'bold', 'dw', 'gap'];
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  function holder(p, text, opts) {
+    const o = opts || {}, t = String(text == null ? '' : text);
+    let a = ''; ATTR.forEach((k) => { if (o[k] != null) a += ` data-s7${k}="${esc(o[k])}"`; });
+    const fx = p && p.id ? ` data-fx="${p.id}" data-role="seg"` : '';
+    return `<g${fx}${a} data-s7t="${esc(t)}" pointer-events="none">${body(t, o)}</g>`;
+  }
+
+  /* live update: only redraws when the text really changed (live-effects.js calls this every frame) */
+  function fill(el, text) {
+    if (!el || !el.getAttribute) return;
+    const t = String(text == null ? '' : text);
+    if (el.getAttribute('data-s7t') === t) return;
+    const o = {}; ATTR.forEach((k) => { const v = el.getAttribute('data-s7' + k); if (v != null) o[k] = v; });
+    el.setAttribute('data-s7t', t);
+    el.innerHTML = body(t, o);
+  }
+
+  window.SEG7 = { holder, fill, cells };
+})();
+
+</script>
+<script>
+(function(){
+'use strict';
+/* ---------- example list: [topic index, example number, title]  (from the simulator's 190 examples) ---------- */
+var EX=[[0,1,"LED in DC source"],[0,2,"LED in AC source"],[0,3,"Bulb in DC source"],[0,4,"Bulb in AC source"],[0,5,"Fan in DC source"],[0,6,"Fan in AC source"],[0,7,"Fan, LED, Bulb in DC source"],[0,8,"Fan, LED, Bulb in AC source"],[1,9,"Voltage divider"],[1,10,"Series resistors"],[1,11,"Parallel resistors"],[1,12,"Loaded voltage divider"],[1,13,"Wheatstone bridge"],[1,14,"Superposition with two sources"],[1,15,"Current source feeding a resistor network"],[1,16,"R-2R ladder DAC (3 bit, code 101)"],[1,17,"Delta network with loads"],[1,18,"Maximum power transfer"],[2,19,"RC charge and discharge (square wave)"],[2,20,"Slow RC (τ = 1 ms with 10 kΩ and 100 nF)"],[2,21,"RL step response"],[2,22,"RC differentiator"],[2,23,"RC integrator (square wave to triangle)"],[2,24,"Series RLC, underdamped"],[2,25,"Series RLC, overdamped"],[2,26,"Series RLC, critically damped"],[2,27,"Parallel RLC ringing (current impulse)"],[2,28,"Two-stage RC network"],[2,29,"Capacitor charged through a Thevenin divider"],[2,30,"Charge sharing between two capacitors"],[3,31,"RC low-pass (fc ≈ 1.59 kHz)"],[3,32,"RC high-pass"],[3,33,"RL low-pass"],[3,34,"RL high-pass"],[3,35,"Series RLC band-pass (Q = 10)"],[3,36,"Series LC notch (band-stop)"],[3,37,"Parallel LC resonant band-pass"],[3,38,"Second-order LC low-pass"],[3,39,"Second-order CL high-pass"],[3,40,"Twin-T notch filter (fn ≈ 1.59 kHz)"],[3,41,"Wien bridge network (peak gain 1/3 at 1.59 kHz)"],[3,42,"Two-stage RC low-pass (−40 dB/dec)"],[3,43,"Three-stage RC phase-shift network"],[3,44,"Lead network"],[3,45,"Lag network"],[3,46,"Pi (C-L-C) filter between 50 Ω terminations"],[4,47,"Diode forward I-V curve"],[4,48,"Reverse-biased diode"],[4,49,"Half-wave rectifier (no filter)"],[4,50,"Half-wave rectifier with filter capacitor"],[4,51,"Full-wave bridge rectifier"],[4,52,"Center-tapped full-wave rectifier"],[4,53,"Negative clipper (limits at about −0.7 V)"],[4,54,"Bidirectional clipper (±0.7 V)"],[4,55,"Biased clipper (limits near 2.7 V)"],[4,56,"Diode clamper (DC restorer)"],[4,57,"Voltage doubler"],[4,58,"Three series diodes as a voltage reference"],[4,59,"Diode AND gate"],[4,60,"Diode OR gate"],[4,61,"LED with current-limiting resistor"],[4,62,"Low-drop versus standard silicon diode"],[5,63,"Fixed-bias common emitter (supply sweep)"],[5,64,"BJT output characteristics (Ib = 20 µA)"],[5,65,"Voltage-divider bias with emitter resistor"],[5,66,"BJT as a saturated switch"],[5,67,"Emitter follower"],[5,68,"Common-emitter amplifier: frequency response"],[5,69,"Common-emitter amplifier: transient"],[5,70,"Common-base amplifier"],[5,71,"BJT current mirror"],[5,72,"Differential pair"],[5,73,"Darlington emitter follower"],[5,74,"PNP common-emitter stage"],[5,75,"Complementary push-pull follower (crossover distortion)"],[5,76,"Constant-current source with diode reference"],[6,77,"NMOS transfer characteristic"],[6,78,"NMOS output characteristic (Vgs = 3 V)"],[6,79,"Common-source stage with gate-voltage sweep"],[6,80,"Common-source amplifier: transient"],[6,81,"Common-source amplifier: frequency response"],[6,82,"Source follower"],[6,83,"NMOS inverter with resistive load"],[6,84,"CMOS inverter transfer curve"],[6,85,"CMOS inverter transient with load capacitor"],[6,86,"NMOS current mirror"],[6,87,"NMOS differential pair"],[6,88,"NMOS pass transistor with capacitive load"],[7,89,"VCVS amplifier (gain 10)"],[7,90,"VCCS transconductance stage"],[7,91,"Inverting amplifier (gain −10)"],[7,92,"Non-inverting amplifier (gain 10)"],[7,93,"Voltage follower (buffer)"],[7,94,"Summing amplifier"],[7,95,"Difference amplifier"],[7,96,"Op-amp integrator"],[7,97,"Op-amp differentiator"],[7,98,"Active low-pass filter (fc ≈ 1 kHz, gain −1)"],[7,99,"Active high-pass filter (fc ≈ 1 kHz, gain −1)"],[7,100,"Sallen-Key low-pass (Butterworth, fc ≈ 1.6 kHz)"],[8,101,"Exponentially damped sine"],[8,102,"Square wave through an RC low-pass (harmonic filtering)"],[8,103,"Arbitrary PWL stimulus"],[8,104,"Two series sine sources (100 Hz beat)"],[9,105,"Bridge rectifier with reservoir capacitor (ripple)"],[9,106,"Series-pass regulator (LED reference)"],[9,107,"Third-order Butterworth LC low-pass (fc = 1 kHz, 50 Ω)"],[9,108,"LC delay line (4 sections, Z0 ≈ 32 Ω)"],[10,109,"555 astable LED blinker (1.4 s)"],[10,110,"555 astable 1 kHz clock"],[10,111,"555 astable with 50 % duty (diode steering)"],[10,112,"555 monostable one-shot with push button (≈11 ms)"],[10,113,"555 Schmitt trigger"],[10,114,"555 PWM via control voltage"],[10,115,"555 bistable with SET and RESET push buttons"],[10,116,"555 Amplitude Modulation (AM): 50 kHz carrier, 1 kHz audio"],[10,117,"555 Pulse Amplitude Modulation (PAM)"],[10,118,"555 Pulse Width Modulation (PWM): monostable + pin 5"],[10,119,"555 Pulse Position Modulation (PPM): dual 555"],[10,120,"555 Frequency Modulation (FM): pin-5 VCO + LC filter"],[11,121,"CMOS inverter from MOSFETs (transfer curve)"],[11,122,"NOT gate (CMOS inverter cell)"],[11,123,"Buffer (two inverters)"],[11,124,"AND gate"],[11,125,"NAND gate"],[11,126,"OR gate"],[11,127,"NOR gate"],[11,128,"XOR gate"],[11,129,"XNOR gate"],[11,130,"3-input NAND gate"],[11,131,"3-input NOR gate"],[11,132,"3-input AND gate"],[11,133,"3-input OR gate"],[11,134,"Half adder (XOR + AND)"],[11,135,"Full adder (2 XOR + 2 AND + OR)"],[11,136,"SR latch from two NOR gates"],[11,137,"555 clock gated by an AND gate"],[12,138,"Triangle wave through an RC low-pass"],[12,139,"Sawtooth wave into a diode clipper"],[12,140,"Noise source through an RC low-pass"],[12,141,"Noisy sine cleaned by an RC filter"],[13,142,"Relay changeover: two lamps on one SPDT relay"],[13,143,"Transistor relay driver with flyback diode"],[13,144,"Self-latching relay with START / STOP buttons (motor starter)"],[13,145,"Motor reversing with a DPDT relay (fan direction)"],[13,146,"On-delay timer: RC + transistor + relay"],[13,147,"Automotive headlight relay (30 mA switch, 10 A lamps)"],[13,148,"Relay switching a 230 V AC lamp from a 12 V DC control"],[13,149,"Over-voltage cut-out relay (zener + transistor)"],[13,150,"Door / window alarm with a normally-closed loop"],[13,151,"555 turn-signal flasher with a relay"],[14,152,"Mains step-down transformer: 230 V to 11.5 V lamp"],[14,153,"Travel voltage converter: 115 V / 60 Hz to 230 V (step-up 1:2)"],[14,154,"Isolation transformer 1:1: touching one wire is harmless"],[14,155,"Half-wave rectifier DC adapter (transformer + diode + capacitor)"],[14,156,"Bridge rectifier linear power supply (unregulated DC)"],[14,157,"Dual +/-15 V supply from a centre-tapped transformer"],[14,158,"Regulated 5 V supply: transformer + bridge + zener pass transistor"],[14,159,"Microphone input transformer (1:2): low-Z mic to high-Z preamp"],[15,160,"Doorbell buzzer from a mains transformer (push button)"],[15,161,"Push-button buzzer on a 12 V battery"],[15,162,"Transistor-driven buzzer: 3.3 V logic beeps a 5 V buzzer"],[15,163,"555 beeper: smoke-alarm style intermittent beep"],[15,164,"Burglar alarm: normally-closed door and window loop"],[16,165,"Capacitor Burn or Short Circuit"],[16,166,"Inductor Burn or Short Circuit"],[16,167,"DC Source Short Circuit"],[16,168,"Bulb Burn Circuit"],[16,169,"Fan Burn Circuit"],[16,170,"Led Burn Circuit"],[16,171,"Fuse Burn Circuit"],[16,172,"Buzzer Burn Circuit"],[17,173,"Voltage measurement in circuit"],[17,174,"Current measurement in circuit"],[17,175,"Resistance measurement in circuit"],[17,176,"Inductance measurement in circuit"],[17,177,"Capacitance measurement in circuit"],[17,178,"Ammeter and voltmeter: Ohm law, R = V / I"],[17,179,"Ammeter in each branch: total current is the sum of branch currents"],[17,180,"Voltmeter across each resistor: voltage drops add up to the supply"],[18,181,"Potentiometer as a voltage divider"],[18,182,"Potentiometer as a rheostat"],[18,183,"LED brightness control"],[18,184,"Lamp dimmer"],[18,185,"Loaded voltage divider"],[18,186,"Volume control (audio taper)"],[18,187,"Adjustable low-pass filter"],[18,188,"Bridge balanced with a potentiometer"],[18,189,"Fan speed control with a potentiometer"],[18,190,"Buzzer sound control with a potentiometer"]];
+var TOPICS=["Simple Circuit Examples", "DC Resistor Circuits", "Transient: RC, RL, RLC", "AC Frequency Response and Filters", "Diodes and Rectifiers", "BJT Circuits", "MOSFET Circuits", "Controlled Sources and Op-Amp Circuits", "Source Waveforms", "Applications", "555 Timer Circuits", "CMOS Logic Gates", "Waveform Sources (Triangle, Sawtooth, Noise)", "Relay Circuits", "Transformer Circuits", "Buzzer Circuits", "Short Circuit and Burning Situation", "Measurement tools in circuits", "Potentiometer circuits"];
+
+/* ---------- DMM drawing, copied from simulator/dmm.js ---------- */
+var esc=function(v){return String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')};
+var DMMAPI=(function(){
+  const MODES = ['off', 'dv', 'av', 'oh', 'da', 'aa'];                           /* dial order, anticlockwise -> clockwise */
+  const INFO = {
+    off: { pre: 'RDMMOFF', v: '1G',     name: 'OFF',        lab: 'OFF', ang: -125, kind: '',  ac: false },
+    dv:  { pre: 'RDMMDV',  v: '10meg',  name: 'DC volts',   lab: 'V=',  ang: -75,  kind: 'V', ac: false },
+    av:  { pre: 'RDMMAV',  v: '10meg',  name: 'AC volts',   lab: 'V~',  ang: -25,  kind: 'V', ac: true  },
+    oh:  { pre: 'VDMMOH',  v: 'DC 0.4', name: 'Resistance', lab: 'Ω',   ang: 25,   kind: 'R', ac: false },
+    da:  { pre: 'VDMMDA',  v: 'DC 0',   name: 'DC amps',    lab: 'A=',  ang: 75,   kind: 'A', ac: false },
+    aa:  { pre: 'VDMMAA',  v: 'DC 0',   name: 'AC amps',    lab: 'A~',  ang: 125,  kind: 'A', ac: true  }
+  };
+  const NAME_RE = /^([rv])dmm(off|dv|av|oh|da|aa)(\d|_|$)/i;
+  const modeOfName = (n) => { const m = NAME_RE.exec(String(n || '')); return m ? m[2].toLowerCase() : null; };
+  /* mode of a part: the model field (kept by Duplicate / Undo) first, then the element name (netlist typed by hand) */
+  const modeOf = (p) => (p && INFO[p.dm] ? p.dm : modeOfName(p && p.n)) || 'dv';
+  const REAL = {
+    V:  [[0.4, 1e-3, 1, 'mV'], [4, 1, 3, 'V'], [40, 1, 2, 'V'], [400, 1, 1, 'V'], [600, 1, 0, 'V']],
+    VA: [[400, 1, 1, 'V'], [600, 1, 0, 'V']],
+    R:  [[400, 1, 1, 'Ω'], [4e3, 1e3, 3, 'kΩ'], [40e3, 1e3, 2, 'kΩ'], [400e3, 1e3, 1, 'kΩ'], [4e6, 1e6, 3, 'MΩ']],
+    A:  [[400e-6, 1e-6, 1, 'µA'], [4e-3, 1e-3, 3, 'mA'], [40e-3, 1e-3, 2, 'mA'], [400e-3, 1e-3, 1, 'mA'], [10, 1, 2, 'A']]
+  };
+  const SHORT_A = 100;                                                         /* real DMM: 100 A through the meter = short circuit */
+  function formatReal(mode, v) {
+    const I = INFO[mode]; if (!I || !I.kind) return { t: '', u: '' };
+    const R = REAL[I.kind === 'V' && I.ac ? 'VA' : I.kind], top = R[R.length - 1];
+    if (isNaN(v)) return { t: 'OL', u: top[3] };
+    let a = Math.abs(v); if (a < 1e-12) a = 0;
+    if (I.kind === 'A' && a >= SHORT_A) return { t: 'SHORT', u: 'A' };
+    if (!isFinite(a) || a > top[0] * 1.0005) return { t: 'OL', u: I.kind === 'R' ? 'Ω' : top[3] };
+    const r = R.find((q) => a <= q[0] * 1.0005) || top;
+    return { t: (v < 0 && a !== 0 ? '-' : '') + (a / r[1]).toFixed(r[2]), u: r[3] };
+  }
+  const JX = { a10: -22, ma: 22, com: 0, vw: 22 }, JY = 54, DY = 16;    /* DY = dial centre; UT33C+ has 3 jacks: 10A | COM | VΩ mA */
+  const PINX = { red: 20, blk: -20 }, PINY = 90;                             /* probe tips = the two pins */
+  const mono = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"';
+  const sans = "font-family=\"system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif\"";
+  const tx = (x, y, s, sz, c, o) => `<text x="${x}" y="${y}" text-anchor="${(o && o.a) || 'middle'}" font-size="${sz}" ${(o && o.b) ? 'font-weight="700"' : ''} fill="${c}" stroke="none" ${(o && o.m) ? mono : sans}>${esc(s)}</text>`;
+  const fx = (p, r) => (p && p.id ? ` data-fx="${p.id}" data-role="${r}"` : '');
+
+  /* sun / light symbol (the backlight button of the UT33C+) */
+  function sun(cx, cy, c) {
+    let s = `<circle cx="${cx}" cy="${cy}" r="1.5" fill="none" stroke="${c}" stroke-width=".6"/>`;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a); s += `<line x1="${(cx + ca * 2.3).toFixed(2)}" y1="${(cy + sa * 2.3).toFixed(2)}" x2="${(cx + ca * 3.3).toFixed(2)}" y2="${(cy + sa * 3.3).toFixed(2)}" stroke="${c}" stroke-width=".6" stroke-linecap="round"/>`; }
+    return s;
+  }
+
+  /* small printed legend around the dial (print only, like the photo): [text, angle] */
+  const LEGEND = [['400k', -100], ['40M', -50], ['400m', 0], ['4000m', 50], ['40', 100]];
+
+  function dial(mode) {
+    const cx = 0, cy = DY, I = INFO[mode], R = 29.5;
+    let g = `<circle cx="0" cy="${DY}" r="24" fill="#101215" stroke="#000" stroke-width="1"/>`;
+    /* fine scale ticks around the whole dial */
+    for (let i = 0; i < 30; i++) { const a = i * 12 * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a); g += `<line x1="${(cx + s * 22.2).toFixed(1)}" y1="${(cy + c * 22.2).toFixed(1)}" x2="${(cx + s * 24).toFixed(1)}" y2="${(cy + c * 24).toFixed(1)}" stroke="#4b525c" stroke-width=".6"/>`; }
+    LEGEND.forEach((q) => { const a = q[1] * Math.PI / 180; g += tx((cx + Math.sin(a) * R).toFixed(1), (cy - Math.cos(a) * R + 1).toFixed(1), q[0], 2.7, '#aab2bd', { b: 1 }); });
+    /* the 6 working positions: tick + label */
+    MODES.forEach((k) => {
+      const a = INFO[k].ang * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), on = k === mode;
+      g += `<line x1="${(cx + s * 20).toFixed(1)}" y1="${(cy + c * 20).toFixed(1)}" x2="${(cx + s * 24.5).toFixed(1)}" y2="${(cy + c * 24.5).toFixed(1)}" stroke="${on ? '#ffd23f' : '#d5dae1'}" stroke-width="1.4" stroke-linecap="round"/>`;
+      g += tx((cx + s * R).toFixed(1), (cy + c * R + 2).toFixed(1), INFO[k].lab, 6, on ? '#ffd23f' : '#e3e7ec', { b: 1 });
+    });
+    /* knob: black, knurled edge, big diagonal grip bar as pointer */
+    g += `<circle cx="0" cy="${DY}" r="17.5" fill="url(#dmm-knob)" stroke="#000" stroke-width="1"/>`;
+    for (let i = 0; i < 30; i++) { const a = i * 12 * Math.PI / 180; g += `<line x1="${(Math.sin(a) * 15.9).toFixed(1)}" y1="${(DY - Math.cos(a) * 15.9).toFixed(1)}" x2="${(Math.sin(a) * 17.5).toFixed(1)}" y2="${(DY - Math.cos(a) * 17.5).toFixed(1)}" stroke="#000" stroke-width="1" opacity=".6"/>`; }
+    g += `<g transform="translate(0 ${DY}) rotate(${I.ang})">` +
+      `<rect x="-4.6" y="-16.4" width="9.2" height="23" rx="4.6" fill="#2c3036" stroke="#000" stroke-width=".8"/>` +
+      `<rect x="-3" y="-15.4" width="2.6" height="19.5" rx="1.3" fill="#fff" opacity=".13"/>` +
+      `<path d="M0 -14.6V-8" stroke="#f4f6f8" stroke-width="1.3" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="2.6" fill="#16181c" stroke="#000" stroke-width=".6"/></g>`;
+    return g;
+  }
+
+  function jacks(mode) {
+    const I = INFO[mode], amps = I.kind === 'A';
+    /* dark recessed panel behind the three sockets */
+    let g = '<rect x="-33" y="42" width="66" height="19" rx="6" fill="#0c0d10" stroke="#000" stroke-width=".6"/>';
+    const J = (x, lab, col, hot) => `<circle cx="${x}" cy="${JY}" r="5.2" fill="#08090b" stroke="${col}" stroke-width="1.5"/><circle cx="${x}" cy="${JY}" r="2.1" fill="${hot ? '#c9a15a' : '#050505'}"/>` + tx(x, JY - 7.6, lab, 4.6, col === '#9aa3ae' ? '#ff9a3c' : '#e9edf2', { b: 1 });
+    g += J(JX.a10, '10A', '#e8590c', amps) + J(JX.com, 'COM', '#9aa3ae', true) + J(JX.vw, 'VΩ mA', '#e03131', !amps && I.kind !== '');
+    /* fuse warning triangles + small print, like the photo */
+    [-11, 11].forEach((x) => { g += `<path d="M${x} 56.4l2.2 3.8h-4.4z" fill="#ff9a3c" stroke="none" opacity=".9"/>`; });
+    g += tx(-22, 60.4, '10A MAX', 2.6, '#aab2bd', { b: 1 });
+    return g;
+  }
+
+  function leads(mode) {
+    const amps = INFO[mode].kind === 'A', rj = amps ? JX.a10 : JX.vw;
+    const cable = (jx, px, col, dk) => `<path d="M${jx} ${JY + 1}C${jx} 82 ${px} 70 ${px} 81" fill="none" stroke="#000" stroke-width="4.6" stroke-linecap="round" opacity=".55"/><path d="M${jx} ${JY + 1}C${jx} 82 ${px} 70 ${px} 81" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+    const probe = (px, col, hi) => `<rect x="${px - 3.4}" y="81" width="6.8" height="7" rx="2.2" fill="${col}" stroke="#000" stroke-width=".8"/><rect x="${px - 3.4}" y="81" width="2.6" height="7" rx="1.2" fill="${hi}" opacity=".55"/><path d="M${px - 1.2} 88H${px + 1.2}L${px + .5} ${PINY}H${px - .5}Z" fill="#cfd5dc" stroke="#6b7280" stroke-width=".5"/>`;
+    const plug = (x, col) => `<rect x="${x - 3}" y="${JY - 3}" width="6" height="7" rx="1.5" fill="${col}" stroke="#000" stroke-width=".7"/>`;
+    return cable(JX.com, PINX.blk, '#1c1f24') + cable(rj, PINX.red, '#d62828') + plug(JX.com, '#1c1f24') + plug(rj, '#d62828') + probe(PINX.blk, '#23262b', '#9aa3ae') + probe(PINX.red, '#d62828', '#ff9a9a');
+  }
+
+  /* ---------- backlight button (the blue button with the sun, top right) ----------
+     BTN.light is the click area in local coordinates (pointer handler below). p.lt = true -> LCD lit.  HOLD: p.hd = true freezes the reading (p.hv / p.hu). */
+  const BTN = { light: { x: 17.5, y: -26, w: 14, h: 8 }, hold: { x: -31.5, y: -26, w: 14, h: 8 } };
+  const BRAND = 'UNI-T', MODEL = 'UT33C+';                                    /* printed on the front */
+
+  /* body outline with a pinched "waist" (like the UT33C+: wide shoulders, narrower middle, wide bottom).
+     w0 = half width at the ends, wm = half width at the waist, ym = waist centre y */
+  function waist(w0, wm, y0, y1, rT, rB, ym) {
+    const h = 40, k1 = 22, k2 = 14;
+    return `M${-(w0 - rT)} ${y0}H${w0 - rT}Q${w0} ${y0} ${w0} ${y0 + rT}V${ym - h}C${w0} ${ym - k1} ${wm} ${ym - k2} ${wm} ${ym}C${wm} ${ym + k2} ${w0} ${ym + k1} ${w0} ${ym + h}V${y1 - rB}Q${w0} ${y1} ${w0 - rB} ${y1}H${-(w0 - rB)}Q${-w0} ${y1} ${-w0} ${y1 - rB}V${ym + h}C${-w0} ${ym + k1} ${-wm} ${ym + k2} ${-wm} ${ym}C${-wm} ${ym - k2} ${-w0} ${ym - k1} ${-w0} ${ym - h}V${y0 + rT}Q${-w0} ${y0} ${-(w0 - rT)} ${y0}Z`;
+  }
+
+  function drawDMM(p) {
+    const mode = modeOf(p), I = INFO[mode], f = (window.FX && p && p.id) ? FX.get(p) : { t: '' }, off = mode === 'off';
+    const held = !!(p && p.hd && !off);                                        /* HOLD: the reading is frozen (p.hv / p.hu) */
+    const shown = held ? { t: p.hv || '', u: p.hu || '' } : f;
+    const lcdOn = !!shown.t && !off, lit = !!(p && p.lt);
+    const ink = '#10281a';
+    let g = '';
+    /* red rubber holster (rounded outer frame) with grip grooves, dark body inside */
+    const HP = waist(43, 39, -80, 70, 14, 14, 10), FP = waist(37.5, 33.5, -74, 64, 9, 9, 10);
+    g += `<path d="${HP}" fill="#d62828" stroke="#4a0808" stroke-width="1.6" stroke-linejoin="round"/>`;
+    g += `<path d="${HP}" fill="url(#dmm-gloss)" stroke="none"/>`;
+    g += `<path d="${FP}" fill="#17191d" stroke="#050607" stroke-width="1.2" stroke-linejoin="round"/>`;
+    /* brand badge (red) top left, model top right */
+    g += `<rect x="-31" y="-72.5" width="19" height="6" rx="1.2" fill="#d62828"/>` + tx(-21.5, -68, BRAND, 4.2, '#ffffff', { b: 1 });
+    g += tx(28, -68, MODEL, 4.6, '#e6e9ee', { a: 'end', b: 1 });
+    /* backlight glow spilling out of the window */
+    if (lit) g += '<rect x="-40" y="-72" width="80" height="52" rx="12" fill="url(#dmm-glow)" stroke="none"/>';
+    /* LCD window */
+    g += '<rect x="-31" y="-64" width="62" height="33" rx="3" fill="#06080a" stroke="#000" stroke-width="1"/>';
+    g += `<rect x="-29" y="-62" width="58" height="29" rx="2" fill="${lit ? 'url(#dmm-lcdlit)' : (lcdOn ? '#bcc4ae' : '#aeb7a2')}" stroke="${lit ? '#e8ffb8' : '#0b0d10'}" stroke-width=".8"/>`;
+    g += `<rect x="-29" y="-62" width="58" height="9" rx="2" fill="#ffffff" opacity="${lit ? '.22' : '.10'}"/>`;
+    /* 7-segment digits (seg7.js); unlit segments are ghosted like a real LCD */
+    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -27, y: -52, w: 55, h: 18, n: 5, bold: 0.11, slant: 5, dw: 0.76, gap: 0.12, on: lit ? '#0c1608' : '#15181a', off: 'none' }))
+      : `<text${held ? '' : fx(p, 'txt')} x="15" y="-39" text-anchor="end" font-size="13" font-weight="700" fill="${lit ? '#0c1608' : ink}" ${mono}>${esc(off ? '' : shown.t)}</text>`;
+    g += `<text${held ? '' : fx(p, 'dmmu')} x="28.5" y="-56.6" text-anchor="end" font-size="5" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
+    if (!off) {
+      g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
+      g += tx(-27, -33.6, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      if (held) g += tx(8, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
+      if (I.ac) g += tx(-5, -33.6, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+    }
+    /* function buttons: orange HOLD (left), blue light (right) with the sun above it */
+    const H = BTN.hold, L = BTN.light;
+    g += tx(H.x + H.w / 2, -28.4, 'HOLD', 3.8, '#f4f6f8', { b: 1 });
+    g += `<rect data-role="dmmhold" x="${H.x}" y="${H.y}" width="${H.w}" height="${H.h}" rx="2.6" fill="${held ? '#ffc065' : '#f08a24'}" stroke="#000" stroke-width=".7" style="cursor:pointer"/><rect x="${H.x + 1}" y="${H.y + .8}" width="${H.w - 2}" height="2.2" rx="1.1" fill="#fff" opacity="${held ? '.55' : '.28'}" pointer-events="none"/>`;
+    if (held) g += `<rect x="${H.x - 1.5}" y="${H.y - 1.5}" width="${H.w + 3}" height="${H.h + 3}" rx="3.6" fill="none" stroke="#ffc065" stroke-width=".8" opacity=".7" pointer-events="none"/>`;
+    g += sun(L.x + L.w / 2, -28.6, lit ? '#9fd8ff' : '#e9edf2');
+    g += `<rect data-role="dmmlight" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="2.6" fill="${lit ? '#8fd0ff' : '#3d9be6'}" stroke="#000" stroke-width=".7" style="cursor:pointer"/><rect x="${L.x + 1}" y="${L.y + .8}" width="${L.w - 2}" height="2.2" rx="1.1" fill="#fff" opacity="${lit ? '.55' : '.28'}" pointer-events="none"/>`;
+    if (lit) g += `<rect x="${L.x - 1.5}" y="${L.y - 1.5}" width="${L.w + 3}" height="${L.h + 3}" rx="3.6" fill="none" stroke="#8fd0ff" stroke-width=".8" opacity=".7" pointer-events="none"/>`;
+    g += dial(mode);
+    g += jacks(mode);
+    g += leads(mode);
+    g += `<circle${fx(p, 'pwr')} cx="33" cy="-69.5" r="1.3" fill="${lcdOn ? '#46ff7a' : '#1b3a25'}"/>`;
+    return g;
+  }
+  return {draw:drawDMM,format:formatReal};
+})();
+var FXV={t:'',u:''};
+window.FX={get:function(){return FXV}};
+
+/* ---------- helpers ---------- */
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pick(r,a){return a[Math.floor(r()*a.length)]}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function eng(v,u){u=u||'';if(!isFinite(v))return '';if(Math.abs(v)<1e-15)return '0'+u;
+ var P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']],a=Math.abs(v),k=P[P.length-1];
+ for(var i=0;i<P.length;i++){if(a>=P[i][0]*0.9995){k=P[i];break}}
+ var x=v/k[0],s=Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=10?x.toFixed(1):x.toFixed(2);
+ if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s+k[1]+u}
+function ticks(lo,hi,n){var span=hi-lo,raw=span/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,step=(f<1.5?1:f<3?2:f<7?5:10)*mag,o=[];
+ for(var v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9*step;v+=step)o.push(+v.toFixed(12));return o}
+var COL=['#2b8fd6','#e8590c','#2f9e44','#ae3ec9','#f08c00','#1098ad','#d6336c','#5c7cfa'];
+
+/* ---------- which kind of circuit is it?  (title keywords -> waveform family) ---------- */
+var KINDS=[
+ ['ttl',/555|astable|monostable|bistable|blinker|flasher|beeper|\bpwm\b|\bppm\b|\bpam\b|clock|schmitt|timer|on-delay/],
+ ['am',/modulation|\bam\b|\bfm\b|beat/],
+ ['rect',/rectifier|doubler|reservoir|adapter|power supply|supply from|regulated|series-pass/],
+ ['clip',/clipper|clamper/],
+ ['digi',/gate|adder|latch|inverter|cmos|logic|nand|\bnor\b|xor|xnor/],
+ ['rlc',/rlc|ringing|resonan|underdamped|overdamped|critically|notch|band-pass|\bpi \(|ladder network/],
+ ['rc',/\brc\b|\brl\b|charge|integrator|differentiator|low-pass|high-pass|filter|lead network|lag network|noise|triangle|sawtooth|pwl|delay|step response|thevenin|sallen|phase-shift|twin-t|wien|slow/],
+ ['xfm',/transformer|mains|isolation|travel|microphone input/],
+ ['sin',/ in ac source|sine|amplifier|follower|buffer|inverting|summing|difference|differential|push-pull|common-|volume control|dimmer|op-amp|damped/],
+ ['sweep',/./]
+];
+function kindOf(t){t=t.toLowerCase();for(var i=0;i<KINDS.length;i++)if(KINDS[i][1].test(t))return KINDS[i][0];return 'sweep'}
+
+/* ---------- waveform generators: return {xl, xs[], pan:[{u, ser:[{n,ys,c}]}, {u, ser:[...]}]} ---------- */
+var N=480;
+function gen(title){
+ var r=rng(hash(title)),t=title.toLowerCase(),k=kindOf(title),i,span,xs,x;
+ var T=function(f){var a=new Array(N);for(var q=0;q<N;q++)a[q]=f(q/(N-1),q);return a};
+ var sq=function(p,d,w){p=p-Math.floor(p);w=w||.012;var s=function(z){z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)};return s(p/w)*(1-s((p-d)/w))};
+ var out={xl:'time (s)',lab:'v'};
+ if(k==='ttl'){
+  var vcc=pick(r,[5,9,12]),cyc=4+Math.floor(r()*3),d=.3+r()*.4,R=pick(r,[330,470,1000]);span=cyc*pick(r,[1e-3,2e-3,5e-3,10e-3]);xs=T(function(u){return u*span});
+  var v1=T(function(u){return vcc*sq(u*cyc,d)});
+  var lo=vcc/3,hi=2*vcc/3,e3=1-Math.exp(-3);
+  var v2=T(function(u){var p=u*cyc;p-=Math.floor(p);return p<d?lo+(hi-lo)*(1-Math.exp(-3*p/d))/e3:hi-(hi-lo)*(1-Math.exp(-3*(p-d)/(1-d)))/e3});
+  var i1=T(function(u,q){return Math.max(0,(v1[q]-1.8)/R)});
+  out.pan=[{u:'A',ser:[{n:'i(R1)',ys:i1,c:COL[6]}]},{u:'V',ser:[{n:'v(out)',ys:v1,c:COL[2]},{n:'v(cap)',ys:v2,c:COL[0]}]}];
+ }else if(k==='am'){
+  var vp=pick(r,[2,3,4]),m=.4+r()*.4,cc=26+Math.floor(r()*8);span=pick(r,[2e-3,4e-3]);xs=T(function(u){return u*span});
+  var car=T(function(u){return vp*(1+m*Math.sin(2*Math.PI*3*u))*Math.sin(2*Math.PI*cc*u)});
+  var env=T(function(u){return .5*vp*(1+m*Math.sin(2*Math.PI*3*u))});
+  out.pan=[{u:'A',ser:[{n:'i(R2)',ys:car.map(function(v){return v/2200}),c:COL[6]}]},{u:'V',ser:[{n:'v(am)',ys:car,c:COL[0]},{n:'v(audio)',ys:env,c:COL[2]}]}];
+ }else if(k==='rect'){
+  var A=pick(r,[6,9,12,15]),half=/half/.test(t),cy=4;span=cy*20e-3;xs=T(function(u){return u*span});
+  var vin=T(function(u){return A*Math.sin(2*Math.PI*cy*u)}),vo=new Array(N),ic=new Array(N),dt=span/(N-1),tau=(1.2+r()*1.6)*20e-3,y=0,Cv=470e-6,drop=half?.7:1.4;
+  for(i=0;i<N;i++){var tgt=half?Math.max(vin[i],0)-.7:Math.abs(vin[i])-1.4,ny=Math.max(tgt,y*Math.exp(-dt/tau),0);ic[i]=Math.max(0,(ny-y)/dt*Cv)+ny/1000;vo[i]=ny;y=ny}
+  out.pan=[{u:'A',ser:[{n:'i(D1)',ys:ic,c:COL[6]}]},{u:'V',ser:[{n:'v(in)',ys:vin,c:COL[2]},{n:'v(out)',ys:vo,c:COL[0]}]}];
+ }else if(k==='clip'){
+  var Ac=3+r()*2.5,cy2=3;span=cy2*10e-3;xs=T(function(u){return u*span});
+  var vi=T(function(u){return Ac*Math.sin(2*Math.PI*cy2*u)}),vo2;
+  if(/bidirectional/.test(t))vo2=vi.map(function(v){return Math.max(-.7,Math.min(.7,v))});
+  else if(/biased/.test(t))vo2=vi.map(function(v){return Math.min(v,2.7)});
+  else if(/clamper/.test(t)){var mn=Math.min.apply(null,vi);vo2=vi.map(function(v){return v-mn-.7})}
+  else vo2=vi.map(function(v){return Math.max(v,-.7)});
+  out.pan=[{u:'A',ser:[{n:'i(R1)',ys:vi.map(function(v,q){return (v-vo2[q])/1000}),c:COL[6]}]},{u:'V',ser:[{n:'v(in)',ys:vi,c:COL[2]},{n:'v(out)',ys:vo2,c:COL[0]}]}];
+ }else if(k==='digi'){
+  span=8e-6;xs=T(function(u){return u*span});
+  var a=T(function(u){return 5*sq(u*2+.0,.5,.01)}),b=T(function(u){return 5*sq(u*4+.0,.5,.01)});
+  var lg=function(x,y){x=x>2.5;y=y>2.5;return /xnor/.test(t)?(x===y):/xor/.test(t)?(x!==y):/nand/.test(t)?!(x&&y):/\bnor\b/.test(t)?!(x||y):/\band\b/.test(t)?(x&&y):/\bor\b/.test(t)?(x||y):/buffer/.test(t)?x:!x};
+  var y0=T(function(u,q){return lg(a[q],b[q])?5:0}),ys=new Array(N),yy=0;
+  for(i=0;i<N;i++){yy+=(y0[i]-yy)*.25;ys[i]=yy}
+  var ip=ys.map(function(v,q){var dv=q?ys[q]-ys[q-1]:0;return 40e-6+Math.abs(dv)*3e-3});
+  out.pan=[{u:'A',ser:[{n:'i(VDD)',ys:ip,c:COL[6]}]},{u:'V',ser:[{n:'v(a)',ys:a,c:COL[2]},{n:'v(b)',ys:b,c:COL[4]},{n:'v(y)',ys:ys,c:COL[0]}]}];
+ }else if(k==='rlc'){
+  var z=/underdamped|ringing|resonan|notch|band-pass/.test(t)?.12+r()*.1:/overdamped/.test(t)?1.8:/critically/.test(t)?1:.2;span=pick(r,[2e-3,5e-3]);xs=T(function(u){return u*span});
+  var cyc3=2,V=pick(r,[5,10]),u1=T(function(u){return V*sq(u*cyc3,.5,.004)}),v2=new Array(N),i2=new Array(N),xv=0,xd=0,sub=24,h=span/(N-1)/sub,wn=2*Math.PI*cyc3*2.5/span*2;
+  for(i=0;i<N;i++){for(var s=0;s<sub;s++){var acc=wn*wn*(u1[i]-xv)-2*z*wn*xd;xd+=acc*h;xv+=xd*h}v2[i]=xv;i2[i]=xd*10e-9*40}
+  out.pan=[{u:'A',ser:[{n:'i(L1)',ys:i2,c:COL[6]}]},{u:'V',ser:[{n:'v(in)',ys:u1,c:COL[2]},{n:'v(c)',ys:v2,c:COL[0]}]}];
+ }else if(k==='rc'){
+  var V2=pick(r,[3.3,5,10]),cy4=3+Math.floor(r()*2),per=1/cy4,hp=/high-pass|differentiator|lead network|\brl high/.test(t),tauK=hp?.06:/integrator|slow|two-stage|phase-shift|lag/.test(t)?.35:.14;
+  span=pick(r,[2e-3,5e-3,10e-3,20e-3]);xs=T(function(u){return u*span});
+  var inp;
+  if(/triangle/.test(t))inp=T(function(u){var p=u*cy4;p-=Math.floor(p);return V2*(p<.5?2*p:2-2*p)});
+  else if(/sawtooth/.test(t))inp=T(function(u){var p=u*cy4;p-=Math.floor(p);return V2*p});
+  else if(/noisy|noise/.test(t)){var nn=rng(hash(title+'n'));inp=T(function(u){return V2*.5*Math.sin(2*Math.PI*cy4*u)+(nn()-.5)*V2*.45})}
+  else inp=T(function(u){return V2*sq(u*cy4,.5,.004)});
+  var lp=new Array(N),yl=inp[0],al=Math.min(.9,(1/(N-1))/(tauK*per));
+  for(i=0;i<N;i++){yl+=(inp[i]-yl)*al*(i?1:0);lp[i]=yl}
+  var o2=hp?inp.map(function(v,q){return v-lp[q]}):lp,Rr=pick(r,[1000,4700,10000]);
+  out.pan=[{u:'A',ser:[{n:'i(R1)',ys:inp.map(function(v,q){return (v-lp[q])/Rr}),c:COL[6]}]},{u:'V',ser:[{n:'v(in)',ys:inp,c:COL[2]},{n:'v(out)',ys:o2,c:COL[0]}]}];
+ }else if(k==='xfm'){
+  var big=/230 v|mains|step-down|isolation|travel/.test(t),Ap=big?(/115/.test(t)?163:325):12,ra=/step-up/.test(t)?2:/microphone/.test(t)?2:/11\.5|step-down|bridge|adapter/.test(t)?.05:1,cy5=3;
+  span=cy5*20e-3;xs=T(function(u){return u*span});
+  var pri=T(function(u){return Ap*Math.sin(2*Math.PI*cy5*u)}),sec=pri.map(function(v){return v*ra});
+  out.pan=[{u:'A',ser:[{n:'i(RL)',ys:sec.map(function(v){return v/Math.max(10,Ap*ra/.4)}),c:COL[6]}]},{u:'V',ser:[{n:'v(pri)',ys:pri,c:COL[2]},{n:'v(sec)',ys:sec,c:COL[0]}]}];
+ }else if(k==='sin'){
+  var g=/inverting amplifier/.test(t)&&!/non/.test(t)?-10:/follower|buffer/.test(t)?1:/amplifier|common|stage|summing|difference|differential/.test(t)?-6:1,Ai=Math.abs(g)>1?.5:4.5,cy6=3;
+  span=cy6*pick(r,[2e-3,5e-3,10e-3]);xs=T(function(u){return u*span});
+  var vin2=T(function(u){return Ai*Math.sin(2*Math.PI*cy6*u)}),vout3=vin2.map(function(v){return Math.max(-6,Math.min(6,g*v))}),ii;
+  if(/led in ac/.test(t)){vout3=vin2.map(function(v){return Math.min(v,1.8)});ii=vin2.map(function(v){return Math.max(0,(v-1.8)/330)})}
+  else ii=vout3.map(function(v){return v/1000});
+  out.pan=[{u:'A',ser:[{n:'i(R1)',ys:ii,c:COL[6]}]},{u:'V',ser:[{n:'v(in)',ys:vin2,c:COL[2]},{n:'v(out)',ys:vout3,c:COL[0]}]}];
+ }else{ /* sweep: DC sweep of the source */
+  var Vm=pick(r,[5,9,12]),R1=pick(r,[220,330,470,1000]);out.xl='V1 (V)';xs=T(function(u){return u*Vm});
+  var diode=/diode|led|forward|zener|bulb|burn/.test(t),tr=/bjt|mos|transistor|characteristic|transfer|current mirror|relay|buzzer|fan/.test(t),vd,id;
+  if(diode){vd=new Array(N);id=new Array(N);for(i=0;i<N;i++){var lo2=0,hi2=xs[i];for(var it=0;it<40;it++){var mid=(lo2+hi2)/2,cur=7.58e-18*(Math.exp(mid/(2*.02585))-1);(mid+cur*R1>xs[i])?hi2=mid:lo2=mid}vd[i]=lo2;id[i]=(xs[i]-lo2)/R1}}
+  else if(tr){id=xs.map(function(v){return .02*(1-Math.exp(-v/1.4))*Math.tanh(v/.8)});vd=xs.map(function(v,q){return Math.max(0,v-id[q]*R1)})}
+  else{var kk=.25+r()*.5;vd=xs.map(function(v){return v*kk});id=xs.map(function(v){return v/(R1/(1-kk)*1)})}
+  out.pan=[{u:'A',ser:[{n:'i(R1)',ys:id,c:COL[6]}]},{u:'V',ser:[{n:'v(a)',ys:xs.slice(),c:COL[2]},{n:'v(n2)',ys:vd,c:COL[0]}]}];
+ }
+ out.xs=xs;out.kind=k;return out;
+}
+
+/* ---------- VirtuScope-style plot (grid, axes, traces drawn up to the moving cursor) ---------- */
+var W=640,H=290,L=66,RR=14,TP=14,BB=40,PW=W-L-RR,PH=H-TP-BB;
+function Panel(idP,legP,rdP){this.host=document.getElementById(idP);this.leg=document.getElementById(legP);this.rd=document.getElementById(rdP)}
+Panel.prototype.set=function(xs,pan,xl,uid){
+ this.xs=xs;this.ser=pan.ser;var lo=Infinity,hi=-Infinity;
+ pan.ser.forEach(function(s){s.ys.forEach(function(v){if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}})});
+ if(!isFinite(lo)){lo=0;hi=1}if(hi-lo<1e-9*Math.max(1,Math.abs(hi))){var c=Math.max(1,Math.abs(hi))*.1;lo-=c;hi+=c}
+ var pd=(hi-lo)*.08;lo-=pd;hi+=pd;this.lo=lo;this.hi=hi;
+ var x0=xs[0],x1=xs[xs.length-1];this.x0=x0;this.x1=x1;var self=this;
+ this.X=function(v){return L+(v-x0)/(x1-x0)*PW};this.Y=function(v){return TP+(1-(v-lo)/(hi-lo))*PH};
+ var g='',tk=ticks(lo,hi,5),tx=ticks(x0,x1,6),u=pan.u;
+ tk.forEach(function(v){g+='<path d="M'+L+' '+self.Y(v)+'H'+(W-RR)+'" stroke="var(--xs-grid)" stroke-width="1" fill="none"/><text x="'+(L-7)+'" y="'+(self.Y(v)+4)+'" text-anchor="end" font-size="13.5" fill="var(--xs-mut)">'+eng(v,u)+'</text>'});
+ if(lo<0&&hi>0)g+='<path d="M'+L+' '+this.Y(0)+'H'+(W-RR)+'" stroke="var(--xs-mut)" stroke-width=".9" fill="none"/>';
+ tx.forEach(function(v){g+='<path d="M'+self.X(v)+' '+TP+'V'+(TP+PH)+'" stroke="var(--xs-grid)" stroke-width="1" fill="none"/><text x="'+self.X(v)+'" y="'+(H-BB+17)+'" text-anchor="middle" font-size="13.5" fill="var(--xs-mut)">'+eng(v,'')+'</text>'});
+ g+='<clipPath id="'+uid+'"><rect x="'+L+'" y="'+TP+'" width="'+PW+'" height="'+PH+'"/></clipPath><g clip-path="url(#'+uid+')">';
+ pan.ser.forEach(function(s,q){g+='<path class="ln" data-i="'+q+'" d="" fill="none" stroke="'+s.c+'" stroke-width="1.9" stroke-linejoin="round"/>'});
+ g+='<path class="ph" d="" stroke="var(--xs-mut)" stroke-width="1" stroke-dasharray="3 3" fill="none"/><g class="dots"></g></g>';
+ g+='<path d="M'+L+' '+TP+'V'+(TP+PH)+'H'+(W-RR)+'" fill="none" stroke="var(--xs-mut)"/><text x="'+(L+PW/2)+'" y="'+(H-5)+'" text-anchor="middle" font-size="13.5" fill="var(--xs-mut)">'+xl+'</text>';
+ this.host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" font-family="inherit" aria-hidden="true">'+g+'</svg>';
+ this.svg=this.host.firstChild;this.lns=this.svg.querySelectorAll('path.ln');this.ph=this.svg.querySelector('.ph');this.dots=this.svg.querySelector('.dots');
+ this.leg.innerHTML=pan.ser.map(function(s){return '<span><i style="background:'+s.c+'"></i>'+esc(s.n)+'</span>'}).join('');
+ this.u=u;this.paint(N-1,true);
+};
+Panel.prototype.paint=function(idx,still){
+ var xs=this.xs,self=this,st=Math.max(1,Math.ceil(idx/1200));
+ this.ser.forEach(function(s,q){var d='',i,v;for(i=0;i<=idx;i+=st){v=s.ys[i];if(isFinite(v))d+=(d?'L':'M')+self.X(xs[i]).toFixed(1)+' '+self.Y(v).toFixed(1)}
+  v=s.ys[idx];if(st>1&&idx%st&&isFinite(v))d+='L'+self.X(xs[idx]).toFixed(1)+' '+self.Y(v).toFixed(1);self.lns[q].setAttribute('d',d)});
+ if(still){this.ph.setAttribute('d','');this.dots.innerHTML='';this.rd.innerHTML='';return}
+ var px=this.X(xs[idx]);this.ph.setAttribute('d','M'+px+' '+TP+'V'+(TP+PH));
+ this.dots.innerHTML=this.ser.map(function(s){return isFinite(s.ys[idx])?'<circle cx="'+px+'" cy="'+self.Y(s.ys[idx])+'" r="3.8" fill="'+s.c+'" stroke="var(--xs-p2)" stroke-width="1.2"/>':''}).join('');
+ this.rd.innerHTML=this.ser.map(function(s){return '<span style="color:'+s.c+'">'+esc(s.n)+' = '+eng(s.ys[idx],self.u)+'</span>'}).join('');
+};
+var P1=new Panel('xsPl1','xsLeg1','xsRd1'),P2=new Panel('xsPl2','xsLeg2','xsRd2');
+
+/* ---------- DMM: choose mode and a believable reading for each example ---------- */
+var E12=[100,150,220,330,470,680,1000,2200,4700,10000,22000,47000,100000];
+function dmmFor(title,kind){
+ var r=rng(hash('dmm'+title)),t=title.toLowerCase(),mode='dv',val;
+ if(/resistance measurement|series resistors|parallel resistors|wheatstone|delta network|r-2r|rheostat|potentiometer as a voltage/.test(t))mode='oh';
+ else if(kind==='xfm'||/ in ac source|mains|230 v/.test(t))mode='av';
+ else if(/current measurement|ammeter|mirror|current source|fuse|short|burn|each branch|ohm law|relay driver|motor|fan|buzzer/.test(t))mode='da';
+ if(mode==='oh')val=pick(r,E12)*(.99+r()*.02);
+ else if(mode==='da')val=pick(r,[2.4e-3,8.2e-3,12e-3,25e-3,.15,.45,1.2,3.5]);
+ else if(mode==='av')val=kind==='xfm'?pick(r,[11.5,12,16,115,230]):pick(r,[1.6,2.5,3.2,7.1,12]);
+ else val=pick(r,[.74,1.8,2.5,3.3,4.5,5,6.2,9,11.9,12]);
+ return {mode:mode,val:val};
+}
+
+/* ---------- state + rendering ---------- */
+var S={ex:null,dmm:{mode:'dv',val:1,lit:false,hd:false,hv:'',hu:''},kind:'sweep'};
+var dmmSvg=document.getElementById('xsDmm'),capEl=document.getElementById('xsCap'),exEl=document.getElementById('xsEx');
+var DEFS='<defs><radialGradient id="dmm-knob" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#4a505a"/><stop offset=".55" stop-color="#23272d"/><stop offset="1" stop-color="#0d0f12"/></radialGradient><radialGradient id="dmm-lcdlit" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#f6ffd6"/><stop offset=".6" stop-color="#d4f59c"/><stop offset="1" stop-color="#a9d96a"/></radialGradient><radialGradient id="dmm-glow" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#d8ff8a" stop-opacity=".55"/><stop offset="1" stop-color="#d8ff8a" stop-opacity="0"/></radialGradient><linearGradient id="dmm-gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>';
+/* the resistor under test: its leads touch the two probe tips (x = -20 and +20, y = 90) */
+var RESISTOR='<g><path d="M-26 91H26" stroke="#aab2bd" stroke-width="1.7" stroke-linecap="round"/><g transform="translate(0 91) scale(.55) translate(0 -91)">'+
+ '<path d="M-14 91 C-18 91 -19 84 -13 84 H13 C19 84 18 91 18 91 C18 91 19 98 13 98 H-13 C-19 98 -18 91 -14 91Z" fill="#e3cf9e" stroke="#7a6636" stroke-width=".8"/>'+
+ '<rect id="xsB0" x="-10" y="84.4" width="3.2" height="13.2" style="transition:fill .7s"/><rect id="xsB1" x="-4.6" y="84.2" width="3.2" height="13.6" style="transition:fill .7s"/><rect id="xsB2" x="0.8" y="84.2" width="3.2" height="13.6" style="transition:fill .7s"/><rect id="xsB3" x="8.4" y="84.4" width="3.2" height="13.2" style="transition:fill .7s"/>'+
+ '<path d="M-13 85.2H13" stroke="#fff" stroke-width="1.6" opacity=".35" stroke-linecap="round"/></g></g>';
+/* resistor colour code: digit colours, multiplier (x10^n) and tolerance band */
+var CC={0:'#111111',1:'#8b4513',2:'#d62828',3:'#f08a24',4:'#f2c94c',5:'#2f9e44',6:'#2f6fdf',7:'#8b5cf6',8:'#8a8f98',9:'#f4f4f4'},CN=['black','brown','red','orange','yellow','green','blue','violet','grey','white'];
+var E12D=[10,12,15,18,22,27,33,39,47,56,68,82],R={nom:1000,tolName:'gold',tolPct:5,names:[]};
+function fmtR(v){return v>=1e6?(v/1e6)+' MΩ':v>=1e3?(v/1e3)+' kΩ':v+' Ω'}
+function pickResistor(){
+ var d=E12D[Math.floor(Math.random()*E12D.length)],m=Math.floor(Math.random()*5);   /* x1 ... x10k */
+ var nom=Math.round(d*Math.pow(10,m)*100)/100,tol=Math.random()<.7?['gold',5,'#d4a017']:['silver',10,'#c0c6cf'];
+ if(nom>=4e6)return pickResistor();
+ var d1=Math.floor(d/10),d2=d%10,cols=[CC[d1],CC[d2],CC[m],tol[2]];
+ R={nom:nom,tolName:tol[0],tolPct:tol[1],names:[CN[d1],CN[d2],CN[m],tol[0]]};
+ for(var i=0;i<4;i++){var el=document.getElementById('xsB'+i);if(el)el.setAttribute('fill',cols[i])}
+ return R;
+}
+function lcd(){var f=DMMAPI.format(S.dmm.mode,S.dmm.val);FXV.t=f.t;FXV.u=f.u;return f}
+function drawDmm(){
+ lcd();
+ var p={id:'xs',dm:S.dmm.mode,lt:S.dmm.lit,hd:S.dmm.hd,hv:S.dmm.hv,hu:S.dmm.hu};
+ var g=document.getElementById('xsMeter');
+ if(!g){dmmSvg.innerHTML=DEFS+RESISTOR+'<g id="xsMeter"></g>';g=document.getElementById('xsMeter')}
+ g.innerHTML=DMMAPI.draw(p);
+}
+var nextAt=0,showT=0;
+function newResistor(){ /* bands change now, the DMM shows the matching reading a moment later */
+ var r=pickResistor();clearTimeout(showT);
+ S.dmm.mode='oh';S.dmm.hd=false;S.dmm.val=Infinity;drawDmm();      /* probes just moved: OL */
+ showT=setTimeout(function(){S.dmm.val=r.nom*(1+(Math.random()-.5)*.02);S.dmm.hd=false;drawDmm();updCap()},900);
+ nextAt=Date.now()+10000;updCap();
+}
+function updCap(){
+ var left=Math.max(0,Math.ceil((nextAt-Date.now())/1000));
+ capEl.innerHTML='<b>Resistor: '+fmtR(R.nom)+' &plusmn;'+R.tolPct+'%</b> &middot; '+R.names.join(' &middot; ')+'<br>DMM in resistance mode &middot; next resistor in '+left+'s';
+}
+function tickDmm(){ /* the last digit breathes a little, like a real meter */
+ if(S.dmm.hd||S.dmm.mode==='off')return;
+ var m=S.dmm.mode,jit=(m==='oh')?0:(Math.random()-.5)*.0016;
+ var f=DMMAPI.format(m,S.dmm.val*(1+jit)),seg=dmmSvg.querySelector('[data-role="seg"]'),un=dmmSvg.querySelector('[data-role="dmmu"]');
+ if(seg&&window.SEG7)SEG7.fill(seg,f.t);if(un)un.textContent=f.u;
+}
+dmmSvg.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('[data-role]');if(!t)return;var ro=t.getAttribute('data-role');
+ if(ro==='dmmlight'){S.dmm.lit=!S.dmm.lit;drawDmm()}
+ else if(ro==='dmmhold'){S.dmm.hd=!S.dmm.hd;if(S.dmm.hd){var f=DMMAPI.format(S.dmm.mode,S.dmm.val);S.dmm.hv=f.t;S.dmm.hu=f.u}drawDmm()}
+});
+
+/* ---------- list ---------- */
+var listEl=document.getElementById('xsList'),cur=[],selI=0,hover=false,resumeAt=0;
+function href(e){return 'simulator/?topic='+e[0]+'&ex='+e[1]}
+function chooseList(){ /* 15 random examples, from as many different topics as possible */
+ var byT={};EX.forEach(function(e){(byT[e[0]]=byT[e[0]]||[]).push(e)});
+ var tp=shuffle(Object.keys(byT)),res=[],i=0;
+ while(res.length<15){var t=tp[i%tp.length];i++;var pool=byT[t].filter(function(e){return res.indexOf(e)<0});if(pool.length)res.push(pool[Math.floor(Math.random()*pool.length)]);if(i>400)break}
+ return shuffle(res);
+}
+function renderList(items,keepFade){
+ cur=items;
+ listEl.innerHTML=items.map(function(e,i){return '<li><a href="'+href(e)+'" target="_blank" rel="noopener" data-i="'+i+'" title="'+esc(TOPICS[e[0]])+' · example '+e[1]+'">'+esc(e[2])+'</a></li>'}).join('');
+}
+function mark(){var a=listEl.querySelectorAll('a');for(var i=0;i<a.length;i++)a[i].classList.toggle('on',i===selI)}
+function swapList(){
+ var red=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ var go=function(){renderList(chooseList());selI=Math.floor(Math.random()*cur.length);mark();show(cur[selI]);listEl.classList.remove('fade')};
+ if(red){go();return}
+ listEl.classList.add('fade');setTimeout(go,330);
+}
+
+/* ---------- show one example in the DMM + graphs ---------- */
+var uidN=0;
+function show(e){
+ if(!e)return;S.ex=e;var title=e[2],g=gen(title);S.kind=g.kind;
+ uidN++;P1.set(g.xs,g.pan[0],g.xl,'xsc1_'+uidN);P2.set(g.xs,g.pan[1],g.xl,'xsc2_'+uidN);
+ exEl.innerHTML='Previewing <b>example '+e[1]+'</b> &middot; '+esc(title)+' &middot; '+esc(TOPICS[e[0]])+'. Traces are generated from the example type; open the example to run the real NGSpice netlist.';
+ t0=performance.now();
+}
+
+/* ---------- animation: the VirtuScope cursor sweeps left to right and loops ---------- */
+var t0=performance.now(),running=false,raf=0,visible=true,DUR=8000;
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function frame(now){
+ if(!running)return;
+ var f=((now-t0)%DUR)/DUR,idx=Math.max(0,Math.min(N-1,Math.round(f*(N-1))));
+ P1.paint(idx);P2.paint(idx);raf=requestAnimationFrame(frame);
+}
+function start(){if(running||reduced)return;running=true;t0=performance.now();raf=requestAnimationFrame(frame)}
+function stop(){running=false;cancelAnimationFrame(raf)}
+/* timers: reshuffle every 9 s, meter jitter every 450 ms; both pause when the section is off screen or the pointer is over the list */
+var tmShuffle=0,tmDmm=0,tmRes=0;
+function loop(){
+ clearInterval(tmShuffle);clearInterval(tmDmm);
+ tmShuffle=setInterval(function(){if(!visible||hover||document.hidden||Date.now()<resumeAt)return;swapList()},9000);
+ tmDmm=setInterval(function(){if(!visible||document.hidden)return;tickDmm();updCap()},450);clearInterval(tmRes);tmRes=setInterval(function(){if(visible&&!document.hidden)newResistor()},10000);
+}
+listEl.addEventListener('mouseover',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
+listEl.addEventListener('focusin',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
+listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
+listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
+document.getElementById('xsShuffle').addEventListener('click',function(){hover=false;resumeAt=Date.now()+2000;swapList()});
+var sec=document.getElementById('examples');
+if('IntersectionObserver' in window){new IntersectionObserver(function(en){visible=en[0].isIntersecting;if(visible)start();else stop()},{threshold:.05}).observe(sec)}else start();
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(visible)start()});
+
+/* ---------- go ---------- */
+renderList(chooseList());selI=Math.floor(Math.random()*cur.length);mark();show(cur[selI]);drawDmm();newResistor();loop();
+})();
+</script>
+<!-- ============ /LIVE EXAMPLES ============ -->
 
 <section id="features"><div class="wrap">
  <div class="eyebrow">Features</div><h2>Built to learn and test circuits</h2>
