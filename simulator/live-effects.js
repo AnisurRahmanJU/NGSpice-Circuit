@@ -628,7 +628,7 @@
         v.a = (((v.a + v.s * 1100 * dt) % 360) + 360) % 360; v.w = (((v.w + v.s * 240 * dt) % 360) + 360) % 360;
       }
       else if (k === 'd') { const r = on && !p.bn ? dmmRead(p, x) : { t: '', u: '' }; v.t = r.t; v.u = r.u; }
-      else v.t = ok ? fm(t, k === 'a' ? 'A' : 'V') : '';
+      else { v.t = ok ? fm(t, k === 'a' ? 'A' : 'V') : ''; v.u = v.t.replace(/^\S+\s*/, ''); }   /* v.u = unit (mA, µV ...) shown after the digits */
     });
     /* an LED that is reverse-biased (battery / source the wrong way round) can never glow: say so in the status bar,
        with a one-click button that swaps the two nodes of the DC source in the netlist */
