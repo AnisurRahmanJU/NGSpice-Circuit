@@ -1,4 +1,4 @@
-/* potentiometer-examples.js — "Potentiometer circuits" topic: 8 examples that use the potentiometer (potentiometer.js).
+/* potentiometer-examples.js — "Potentiometer circuits" topic: 10 examples that use the potentiometer (potentiometer.js).
    Load AFTER ngspice.js and potentiometer.js (index.html does it).  Nothing in ngspice.js has to change: this file adds the topic to
    TOPICS, gives the examples the same header / .control block / OFF power switch / auto .ic as every other example, and adds the topic
    to the Topic drop-down.
@@ -15,7 +15,9 @@
         Loaded voltage divider                 the load pulls the wiper voltage down (unloaded vs 1 k load)
         Volume control (audio taper)           A-taper pot on a 1 kHz signal: 50 % knob = 20 % of the signal
         Adjustable low-pass filter             pot + capacitor: the knob moves the cut-off frequency
-        Bridge balanced with a potentiometer   voltmeter between the two dividers reads 0 V only at the balance point                     */
+        Bridge balanced with a potentiometer   voltmeter between the two dividers reads 0 V only at the balance point
+        Fan speed control (189)                pot sets the base voltage of an emitter follower: fan voltage = wiper - 0.7 V, blades turn faster
+        Buzzer sound control (190)             same follower on a buzzer: the knob sets its voltage, so its loudness (silent below about 1 V)   */
 (function () {
   'use strict';
   if (typeof TOPICS === 'undefined' || typeof exNet !== 'function') return;     /* ngspice.js not loaded */
@@ -25,6 +27,7 @@
 
   var E = function (title, desc, lines, plot) { return { title: title, desc: desc, net: exNet(lines), plot: plot }; };
   var LED = '.model RED_LED D(Is=1e-19 N=1.6 Rs=2.5 Cjo=20p)';
+  var QM = '.model 2N2222 NPN(Is=1e-14 Bf=200)';
 
   var items = [
     E('Potentiometer as a voltage divider',
@@ -98,7 +101,27 @@
       ['* Bridge balanced with a potentiometer', 'V1 vsw 0 DC 10', 'RSWM1 vsw in 1m',
        'R1 in a 1k', 'R2 a 0 1k', 'XRV1 0 b in POT_2K_500', 'RVM1 a b 10meg',
        '.tran 1m 50m'],
-      'v(a) v(b)')
+      'v(a) v(b)'),
+
+    E('Fan speed control with a potentiometer',
+      'A 1 k potentiometer is a voltage divider on the 12 V supply (A = ground, B = +12 V) and its wiper W goes to the base of NPN transistor Q1. Q1 is an emitter follower: the 12 V / 120 ohm fan ' +
+      'RFAN1 sits on the emitter and gets about the wiper voltage minus 0.7 V. The pot alone could not drive the fan (120 ohm would pull the wiper down, as in the loaded divider), but Q1 supplies the fan current ' +
+      'and the wiper only gives the small base current. The knob is at 50 %: the fan gets about 5.3 V and turns at medium speed. Turn the power switch ON, put the pointer on the potentiometer and turn the MOUSE WHEEL: ' +
+      'clockwise raises the voltage (up to about 11.3 V, nearly full speed), anticlockwise slows the blades and the fan noise, and below about 1 V the fan stops. Plot v(w), v(e), i(RFAN1).',
+      ['* Fan speed control with a potentiometer', 'V1 vsw 0 DC 12', 'RSWM1 vsw vcc 1m',
+       'XRV1 0 w vcc POT_1K_500', 'Q1 vcc w e 2N2222', 'RFAN1 e 0 120', 'RVM1 e 0 10meg', QM,
+       '.tran 1m 50m'],
+      'v(w) v(e) i(RFAN1)'),
+
+    E('Buzzer sound control with a potentiometer',
+      'The same emitter-follower circuit drives a 12 V buzzer (400 ohm, 800 Hz) instead of the fan. A 1 k potentiometer divides the 12 V supply and Q1 copies the wiper voltage (minus 0.7 V) to the buzzer RBUZ1. ' +
+      'The simulator makes the sound level follow the voltage across the buzzer: below about 1 V it is silent, and above that it gets louder up to full volume near 10 V. At the 50 % knob position the buzzer has about 5.3 V and ' +
+      'sounds at a medium level. Turn the power switch ON, turn the MOUSE WHEEL over the potentiometer and listen: clockwise = louder (and the sound waves drawn beside the buzzer grow), anticlockwise = quieter, 0 % = silent. ' +
+      'Select the buzzer and change its Sound frequency in Properties to change the pitch. Plot v(w), v(b), i(RBUZ1).',
+      ['* Buzzer sound control with a potentiometer', 'V1 vsw 0 DC 12', 'RSWM1 vsw vcc 1m',
+       'XRV1 0 w vcc POT_1K_500', 'Q1 vcc w b 2N2222', 'RBUZ1 b 0 400 f=800', 'RVM1 b 0 10meg', QM,
+       '.tran 1m 50m'],
+      'v(w) v(b) i(RBUZ1)')
   ];
 
   /* ---- the same steps ngspice.js gives every other example ---- */
