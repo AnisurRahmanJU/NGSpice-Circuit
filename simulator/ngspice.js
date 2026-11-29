@@ -424,7 +424,7 @@ BOX:{pre:'?',fmt:'BOX',pins:[],bb:[-4,-3,4,3],name:'Block',cat:'Nets',
     (SYMS.BOX.dyn(p)).forEach(([nm,dx,dy])=>{g+=`<path d="M${dx*10} ${dy*10}H${dx*5}" ${STY}/>`+tx(dx*5+(dx<0?5:-5),dy*10+4,nm,{a:dx<0?'start':'end',s:9,c:'var(--mut)'})});return g}}
 };
 /* ---- Bulb, Fan (Passive) and Ammeter, Voltmeter (Measurement) ---- */
-{const mtr=(p,l)=>`<path d="M-40 0H-14M14 0H40" ${STY}/><circle r="14" ${FIL}stroke="var(--sym)" stroke-width="2"/>`+tx(0,5,l,{s:15,b:1})+(window.SEG7?SEG7.holder(p,fxs(p).t,{x:-24,y:18,w:48,h:12,n:5,uw:11,us:5,on:'var(--accent)',off:'rgba(128,128,128,.18)'}):`<text${hk(p,'txt')} x="0" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)" font-family="ui-monospace,monospace">${esc(fxs(p).t)}</text>`);
+{const mtr=(p,l)=>`<path d="M-40 0H-14M14 0H40" ${STY}/><circle r="14" ${FIL}stroke="var(--sym)" stroke-width="2"/>`+tx(0,5,l,{s:15,b:1})+(window.SEG7?SEG7.holder(p,fxs(p).t,{x:-24,y:18,w:48,h:12,n:5,uw:11,us:5,on:'var(--accent)',off:'none'}):`<text${hk(p,'txt')} x="0" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)" font-family="ui-monospace,monospace">${esc(fxs(p).t)}</text>`);
 Object.assign(SYMS,{
 BULB:{pre:'RBULB',fmt:'two',pins:two,bb:[-3,-3,3,3],ib:[-34,-30,34,30],def:'24',name:'Bulb',cat:'Passive',lbl:p=>valOnly(p.v),
  draw:p=>`<path d="M-30 0H-14M14 0H30" ${STY}/><circle${hk(p,'halo')} r="40" fill="url(#rc-halo-bulb)" opacity="${fxs(p).l}" pointer-events="none"/><circle r="14" ${FIL}stroke="var(--sym)" stroke-width="2"/><circle${hk(p,'lit')} r="13" fill="#ffd54a" opacity="${fxs(p).l}"/><path d="M-10-10L10 10M10-10L-10 10" ${STY}/>`},
@@ -781,6 +781,26 @@ let RES=null,RUNSIG=null,PLOTSIG=null,TAB='op',simT,SIMLIVE=false;const PL={},SE
 const T=tx,COL=['#2b8fd6','#e8590c','#2f9e44','#ae3ec9','#f08c00','#1098ad','#d6336c','#5c7cfa'];
 const col=(tr,arr)=>Array.from(arr,x=>tr.f(i=>x[i]));
 function ticks(lo,hi,n){const r=hi-lo||1,s0=r/n,p=Math.pow(10,Math.floor(Math.log10(s0))),f=s0/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p,o=[];for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+st*1e-9;v+=st)o.push(+v.toPrecision(12));return o}
+/* seg7 labels (axis numbers, cursor readout, hover tooltip): the number is drawn with the LCD digits of seg7.js, the SI prefix / unit stays normal text.
+   Set SEGL.on=false to go back to plain text.  Anything that is not a plain number (Infinity, 8.8e-11 ...) stays plain text too. */
+const SEGL={on:true};
+/* '8.88e-11fV' -> { n:'8.88', e:'-11', u:'fV' } ; '400mV' -> { n:'400', e:'', u:'mV' } ; anything else (Infinity, NaN, text) -> null = plain text */
+function segSplit(s){s=String(s);const m=/^(-?\d+\.?\d*|-?\.\d+)(?:e([-+]?)(\d+))?(.*)$/i.exec(s);return m?{n:m[1],e:m[3]?(m[2]==='-'?'-':'')+m[3]:'',u:m[4]}:null}
+/* the LCD part of a label (mantissa, then E and the exponent when there is one) starting at x0 / top y0 -> { m: markup, w: width } */
+function segRun(p,h,x0,y0,col){
+  const cw=h*.72,gp=h*.18,parts=p.e?[p.n,'E',p.e]:[p.n];let x=x0,m='';
+  parts.forEach((t,i)=>{if(i)x+=gp;const n=Math.max(1,SEG7.cells(t,12).length),w=n*cw;
+    m+=SEG7.holder(null,t,{x,y:y0,w,h,n,on:col,bold:.16,gap:.05});x+=w});
+  return{m,w:x-x0}}
+function segSVG(s,x,y,o){ /* SVG label: baseline y, anchor o.a (start | middle | end), digit height o.h */
+  const p=window.SEG7&&SEGL.on?segSplit(s):null;if(!p)return T(x,y,s,o);
+  const h=o.h||11,us=o.s||h*1.05,nw=segRun(p,h,0,0,'').w,uw=p.u?p.u.length*us*.62+1.5:0,tw=nw+uw,
+    left=o.a==='end'?x-tw:o.a==='start'?x:x-tw/2;
+  return segRun(p,h,left,y-h,o.c||'currentColor').m+(p.u?T(left+nw+1.5,y,p.u,{a:'start',s:us,c:o.c}):'')}
+function segHTML(s,h){ /* inline label for the readout / tooltip: colour follows the text colour (currentColor) */
+  const p=window.SEG7&&SEGL.on?segSplit(s):null;if(!p)return esc(s);
+  h=h||12;const r=segRun(p,h,0,.5,'currentColor'),W=(r.w+h*.2).toFixed(1);
+  return `<svg class="s7" width="${W}" height="${h+1}" viewBox="0 0 ${W} ${h+1}" style="vertical-align:-1px;overflow:visible">${r.m}</svg>`+esc(p.u)}
 function plot(o,id){
   o.id=id;PL[id]=o;const W=720,H=o.H||230,L=64,Rr=12,Tp=10,B=34,pw=W-L-Rr,ph=H-Tp-B,xs=o.xs,fx=o.xlog?Math.log10:v=>v;
   let x0=fx(xs[0]),x1=fx(xs[xs.length-1]);if(x1===x0)x1=x0+1;
@@ -791,10 +811,10 @@ function plot(o,id){
     const fx0=x0,fx1=x1,fl=lo,fh=hi,zx=ZOOM.zx,zy=ZOOM.zy,wx=Math.min(ZOOM.wx,1-1/zx),wy=Math.min(ZOOM.wy,1-1/zy);
     x0=fx0+(fx1-fx0)*wx;x1=fx0+(fx1-fx0)*(wx+1/zx);lo=fl+(fh-fl)*wy;hi=fl+(fh-fl)*(wy+1/zy)}
   const X=v=>L+(fx(v)-x0)/(x1-x0)*pw,Y=v=>Tp+(1-(v-lo)/(hi-lo))*ph;let g='';
-  ticks(lo,hi,5).forEach(v=>{g+=`<path d="M${L} ${Y(v)}H${W-Rr}" stroke="var(--grid)"/>`+T(L-6,Y(v)+4,eng(v),{a:'end',s:10.5,c:'var(--mut)'})});
+  ticks(lo,hi,5).forEach(v=>{g+=`<path d="M${L} ${Y(v)}H${W-Rr}" stroke="var(--grid)"/>`+segSVG(eng(v),L-6,Y(v)+5.5,{a:'end',s:11,h:11,c:'var(--mut)'})});
   if(lo<0&&hi>0)g+=`<path class="zl" d="M${L} ${Y(0)}H${W-Rr}" fill="none" stroke="var(--mut)" stroke-width="0.8" vector-effect="non-scaling-stroke"/>`; /* zero line: separates positive / negative wave */
   const xt=o.xlog?(()=>{const a=[];for(let e=Math.ceil(x0-1e-9);e<=x1+1e-9;e++)a.push(Math.pow(10,e));return a.length>=2?a:ticks(Math.pow(10,x0),Math.pow(10,x1),5)})():ticks(x0,x1,6);
-  xt.forEach(v=>{g+=`<path d="M${X(v)} ${Tp}V${Tp+ph}" stroke="var(--grid)"/>`+T(X(v),H-B+14,eng(v),{s:10.5,c:'var(--mut)'})});
+  xt.forEach(v=>{g+=`<path d="M${X(v)} ${Tp}V${Tp+ph}" stroke="var(--grid)"/>`+segSVG(eng(v),X(v),H-B+16,{s:11,h:11,c:'var(--mut)'})});
   g+=`<clipPath id="cp-${id}"><rect x="${L}" y="${Tp}" width="${pw}" height="${ph}"/></clipPath><g clip-path="url(#cp-${id})">`;
   o.X=X;o.Y=Y;o.series.forEach((s,si)=>{let d='';s.ys.forEach((v,i)=>{if(isFinite(v))d+=(d?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path class="ln" data-i="${si}" d="${d}" fill="none" stroke="${s.c}" stroke-width="1.8" stroke-linejoin="round"/>`});
   g+='</g>';
@@ -1408,7 +1428,7 @@ function paintPlot(el,idx){
     p.setAttribute('d',d)});
   const px=pl.X(xs[idx]);svg.querySelector('.ph').setAttribute('d',`M${px} ${Tp}V${Tp+ph}`);
   svg.querySelector('.dots').innerHTML=pl.series.map(q=>isFinite(q.ys[idx])?`<circle cx="${px}" cy="${pl.Y(q.ys[idx])}" r="3.6" fill="${q.c}" stroke="var(--panel)" stroke-width="1.2"/>`:'').join('');
-  const rd=el.querySelector('.rd');if(rd)rd.innerHTML=`<span>${eng(xs[idx])}</span>`+pl.series.map(q=>`<span style="color:${q.c}">${esc(q.name)} = ${eng(q.ys[idx])}</span>`).join('')}
+  const rd=el.querySelector('.rd');if(rd)rd.innerHTML=`<span>${segHTML(eng(xs[idx]),12)}</span>`+pl.series.map(q=>`<span style="color:${q.c}">${esc(q.name)} = ${segHTML(eng(q.ys[idx]),12)}</span>`).join('')}
 function paintAll(idx){document.querySelectorAll('#out .plot').forEach(e=>paintPlot(e,idx))}
 function animLabel(idx,f){const k=ANIM.k;let t='';
   if(k==='tran')t='t = '+eng(RES.tran.t[idx])+'s';else if(k==='ac')t='f = '+eng(RES.ac.f[idx])+'Hz';
@@ -1468,15 +1488,15 @@ function paintCursor(i){document.querySelectorAll('#out .plot').forEach(el=>{
   const g=svg.dataset.geom.split(',').map(Number),px=pl.X(pl.xs[i]),inx=px>=g[0]&&px<=g[0]+g[1];
   svg.querySelector('.xh').setAttribute('d',inx?`M${px} ${g[4]}V${g[4]+g[5]}`:'');
   svg.querySelector('.cdots').innerHTML=inx?pl.series.map(q=>{const y=pl.Y(q.ys[i]);return isFinite(q.ys[i])&&y>=g[4]&&y<=g[4]+g[5]?`<circle cx="${px}" cy="${y}" r="4" fill="${q.c}" stroke="var(--panel)" stroke-width="1.5"/>`:''}).join(''):'';
-  const rd=el.querySelector('.rd');if(rd)rd.innerHTML=`<span>${eng(pl.xs[i])}</span>`+pl.series.map(q=>`<span style="color:${q.c}">${esc(q.name)} = ${eng(q.ys[i])}${esc(q.u||'')}</span>`).join('')})}
+  const rd=el.querySelector('.rd');if(rd)rd.innerHTML=`<span>${segHTML(eng(pl.xs[i]),12)}</span>`+pl.series.map(q=>`<span style="color:${q.c}">${esc(q.name)} = ${segHTML(eng(q.ys[i])+(q.u||''),12)}</span>`).join('')})}
 function showTip(i,cx,cy,touch){
   const els=[...document.querySelectorAll('#out .plot')],tip=document.getElementById('tip');if(!els.length)return;
   const id0=els[0].dataset.id,p0=PL[id0];if(!p0||i>=p0.xs.length)return;const x=p0.xs[i];let hd;
-  if(id0==='tr')hd='t = '+eng(x)+'s';else if(id0==='am'||id0==='ap')hd='f = '+eng(x)+'Hz';
-  else{const m=/^(\S+)\s*\((.)\)/.exec(p0.xl||'');hd=(m?m[1]:'x')+' = '+eng(x)+(m?m[2]:'')}
+  if(id0==='tr')hd='t = '+segHTML(eng(x)+'s',11);else if(id0==='am'||id0==='ap')hd='f = '+segHTML(eng(x)+'Hz',11);
+  else{const m=/^(\S+)\s*\((.)\)/.exec(p0.xl||'');hd=esc(m?m[1]:'x')+' = '+segHTML(eng(x)+(m?m[2]:''),11)}
   const rows=new Map();
-  els.forEach(el=>{const pl=PL[el.dataset.id];if(!pl)return;pl.series.forEach(q=>{const v=q.ys[i],t=isFinite(v)?eng(v)+(q.u||''):'–';if(!rows.has(q.name))rows.set(q.name,{c:q.c,v:[]});rows.get(q.name).v.push(t)})});
-  tip.innerHTML=`<div class="th">${esc(hd)}</div>`+[...rows].map(([n,r])=>`<div class="r"><i style="background:${r.c}"></i>${esc(n)}<b>${esc(r.v.join('  '))}</b></div>`).join('');
+  els.forEach(el=>{const pl=PL[el.dataset.id];if(!pl)return;pl.series.forEach(q=>{const v=q.ys[i],t=isFinite(v)?segHTML(eng(v)+(q.u||''),11):'–';if(!rows.has(q.name))rows.set(q.name,{c:q.c,v:[]});rows.get(q.name).v.push(t)})});
+  tip.innerHTML=`<div class="th">${hd}</div>`+[...rows].map(([n,r])=>`<div class="r"><i style="background:${r.c}"></i>${esc(n)}<b>${r.v.join('  ')}</b></div>`).join('');
   tip.style.display='block';
   const w=tip.offsetWidth,h=tip.offsetHeight;let lx=cx+16,ly=cy+16;if(touch){lx=cx-w/2;ly=cy-h-26}
   if(lx+w>innerWidth-6)lx=cx-w-16;if(lx<6)lx=6;if(ly+h>innerHeight-6)ly=cy-h-16;if(ly<6)ly=6;
