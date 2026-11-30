@@ -391,8 +391,9 @@ newRound();
 #examples .xs-leg i{display:inline-block;width:38px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
 #examples .xs-panel svg{display:block;width:100%;height:auto}
 #examples .xs-rd{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;font:11px/1.3 inherit;color:var(--xs-ink);padding:0 6px 6px;min-height:19px}
+#examples .xs-plots .xs-gh{margin:0 0 -10px;font-size:clamp(26px,2.6vw,32px);letter-spacing:0;color:var(--xs-exh);font-weight:700;line-height:1.2}
 #examples .xs-plots .xs-note{font-size:12px;color:var(--xs-mut);margin:-12px 4px 0}
-@media(max-width:1060px){#examples .xs-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#examples .xs-plots{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:22px}#examples .xs-plots .xs-note{grid-column:1/-1;margin:-8px 4px 0}}
+@media(max-width:1060px){#examples .xs-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#examples .xs-plots{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:22px}#examples .xs-plots .xs-note{grid-column:1/-1;margin:-8px 4px 0}#examples .xs-plots .xs-gh{grid-column:1/-1;margin:0}}
 @media(max-width:720px){#examples .xs-grid{grid-template-columns:minmax(0,1fr);gap:28px}#examples .xs-plots{grid-template-columns:1fr}#examples .xs-board{max-width:none;margin:0}}
 @media(prefers-reduced-motion:reduce){#examples .xs-list ul{transition:none}}
 </style>
@@ -400,7 +401,7 @@ newRound();
 <section id="examples" aria-label="Live examples, multimeter and graphs"><div class="xs-grid xs-mono">
  <!-- column 1: examples picked at random from the simulator -->
  <div class="xs-list">
-  <h2>Examples</h2>
+  <h2>Live Example with Graph</h2>
   <ul id="xsList" aria-label="Random simulator examples"></ul>
   <div class="xs-tools"><button type="button" id="xsShuffle" title="Pick 15 new random examples"><i class="fa-solid fa-shuffle"></i> Shuffle</button><span>Hover an example to preview it &middot; click to open it in the simulator</span></div>
  </div>
@@ -413,6 +414,7 @@ newRound();
  </div>
  <!-- column 3: VirtuScope-style graphs -->
  <div class="xs-plots">
+  <h2 class="xs-gh">Live Graph of Example</h2>
   <div class="xs-panel p1"><div class="xs-leg" id="xsLeg1"></div><div id="xsPl1"></div><div class="xs-rd" id="xsRd1"></div></div>
   <div class="xs-panel p2"><div class="xs-leg" id="xsLeg2"></div><div id="xsPl2"></div><div class="xs-rd" id="xsRd2"></div></div>
   <div class="xs-note" id="xsEx"></div>
