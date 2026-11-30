@@ -75,9 +75,9 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 
 <!-- ============ RESISTOR COLOR CODE GAME (inline CSS + inline JS) ============ -->
 <style>
-#rcgame,#rgSol{--rg-bg1:#eef5ef;--rg-bg2:#e6eff3;--rg-card:#fbfcf8;--rg-in:#f1f6f1;--rg-line:#d3e0d6;--rg-ink:#2b3f36;--rg-mut:#66796e;--rg-acc:#3d8b78;--rg-acc2:#5aa892;--rg-head:#2f5d52;--rg-sh:0 2px 4px rgba(47,93,82,.06),0 10px 28px rgba(47,93,82,.10)}
-:root[data-theme="dark"] #rcgame,:root[data-theme="dark"] #rgSol{--rg-bg1:#14232b;--rg-bg2:#172a30;--rg-card:#1c3039;--rg-in:#18292f;--rg-line:#2c4650;--rg-ink:#dbe8e3;--rg-mut:#93aaa3;--rg-acc:#6cc2ab;--rg-acc2:#4fa58f;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rcgame,:root:not([data-theme="light"]) #rgSol{--rg-bg1:#14232b;--rg-bg2:#172a30;--rg-card:#1c3039;--rg-in:#18292f;--rg-line:#2c4650;--rg-ink:#dbe8e3;--rg-mut:#93aaa3;--rg-acc:#6cc2ab;--rg-acc2:#4fa58f;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}}
+#rcgame,#rgSol{--rg-bg1:#d7e9f5;--rg-bg2:#d7e9f5;--rg-card:#e8f2fa;--rg-in:#dcebf6;--rg-line:#b6d1e4;--rg-ink:#1f3a4d;--rg-mut:#56718a;--rg-acc:#2f7fb5;--rg-acc2:#4a98cb;--rg-head:#2f7fb5;--rg-sh:0 2px 4px rgba(31,90,140,.07),0 10px 26px rgba(31,90,140,.12)}
+:root[data-theme="dark"] #rcgame,:root[data-theme="dark"] #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rcgame,:root:not([data-theme="light"]) #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}}
 #rcgame{padding:56px 0 60px;background:linear-gradient(160deg,var(--rg-bg1),var(--rg-bg2));color:var(--rg-ink);border-bottom:1px solid var(--rg-line)}
 #rcgame .rg-head{text-align:center;max-width:760px;margin:0 auto 30px}
 #rcgame .rg-head h2{margin:6px 0 8px;color:var(--rg-ink)}
@@ -100,8 +100,8 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 #rcgame .rg-btn:hover{border-color:var(--rg-acc)}
 #rcgame .rg-btn.p{background:var(--rg-acc);border-color:var(--rg-acc);color:#fff}
 #rcgame .rg-btn.p:hover{background:var(--rg-acc2);border-color:var(--rg-acc2)}
-:root[data-theme="dark"] #rcgame .rg-btn.p{color:#0f2a24}
-#rcgame .rg-btn.s{color:#a8691a}
+:root[data-theme="dark"] #rcgame .rg-btn.p{color:#0c2233}
+#rcgame .rg-btn.s{color:#9a5f10}
 :root[data-theme="dark"] #rcgame .rg-btn.s{color:#f0c27a}
 #rcgame .rg-btn:disabled{opacity:.5;cursor:default}
 #rcgame .rg-msg{margin-top:14px;min-height:48px;padding:11px 14px;border-radius:10px;font-size:14.5px;line-height:1.5;border:1px solid var(--rg-line);color:var(--rg-mut);background:var(--rg-in)}
@@ -133,7 +133,7 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 /* floating solution window */
 #rgSol{position:fixed;z-index:9999;right:24px;bottom:24px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--rg-card);color:var(--rg-ink);border:1px solid var(--rg-line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:none}
 #rgSol.open{display:block}
-#rgSol .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#3d8b78,#4f9fae);color:#fff;border-radius:13px 13px 0 0;cursor:grab;user-select:none;touch-action:none;position:sticky;top:0}
+#rgSol .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#2f7fb5,#4a98cb);color:#fff;border-radius:13px 13px 0 0;cursor:grab;user-select:none;touch-action:none;position:sticky;top:0}
 #rgSol .sh b{font-size:14px}
 #rgSol .sh button{background:transparent;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 #rgSol .sb{padding:14px 16px 16px}
