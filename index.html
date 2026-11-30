@@ -416,7 +416,7 @@ newRound();
  <div class="xs-mid">
   <h3>Realistic Measurement Tools</h3>
   <p style="text-align:justify;"class="t">Interactive meters in a lab-style environment: touch the probes to a part and read voltage, current or resistance just as you would on a real lab. Click on Multimeter and visit its circuits. Enjoy with realistic circuits.</p>
-  <div class="xs-board"><svg id="xsDmm" viewBox="-62 -86 124 200" role="img" aria-label="Digital multimeter measuring a resistor, a battery voltage or a current"></svg></div>
+  <div class="xs-board"><svg id="xsDmm" viewBox="-62 -86 124 224" role="img" aria-label="Digital multimeter measuring a resistor, DC or AC voltage, or DC or AC current"></svg></div>
   <div class="xs-cap" id="xsCap" aria-live="polite"></div>
  </div>
  <!-- column 3: VirtuScope-style graphs -->
@@ -872,8 +872,13 @@ function drawDmm(){
  var g=document.getElementById('xsMeter');
  if(!g){dmmSvg.innerHTML=DEFS+'<g id="xsScene">'+RESISTOR+'</g><g id="xsMeter"></g>';g=document.getElementById('xsMeter')}
  g.innerHTML=DMMAPI.draw(p);
+ if(!reduced&&(S.dmm.mode==='av'||S.dmm.mode==='aa'))g.innerHTML=g.innerHTML.replace(/<text[^>]*>RMS<\/text>/,'');
 }
-var nextAt=0,showT=0,SC=['oh','dv','da'],scI=-1,BAT={v:9,r:1000};
+var nextAt=0,showT=0,BAT={v:9,r:1000};
+/* scenes: oh = resistance, dv = DC volts, da = DC amps, av = AC volts, aa = AC amps. A new one is picked at random every 10 s. */
+var SC=['oh','dv','da','av','aa'],curSc='',nxtSc='',AC={vp:5,f:50,vrms:3.5355},acT0=0,SINE_T=1600;   /* SINE_T = period (ms) of the slowed-down sine on the source screen; the LCD follows it */
+var SCN={oh:'Ohm (resistor)',dv:'Volt DC (battery)',da:'Amps DC (battery + 1 k&Omega;)',av:'Volt AC (AC source + 1 k&Omega;)',aa:'Amps AC (AC source + 1 k&Omega;)'};
+function randomScene(not){var a=SC.filter(function(k){return k!==not});return a[Math.floor(Math.random()*a.length)]}
 /* simulator-style parts: gray lead with a light core, copper-capped battery, beige colour-band resistor */
 function lead(d){return '<path d="'+d+'" fill="none" stroke="#7a7f88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#e3e8f0" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>'}
 var BDEFS='<defs><linearGradient id="xsBk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3138"/><stop offset="1" stop-color="#121418"/></linearGradient><linearGradient id="xsBc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba74f"/><stop offset="1" stop-color="#b57d37"/></linearGradient><clipPath id="xsBclip"><rect x="-15" y="-7" width="30" height="14" rx="3.2"/></clipPath></defs>';
@@ -912,9 +917,47 @@ function sceneAmp(v){
   '<g transform="translate('+rx+' '+by+') scale('+rs+') translate(0 -91)">'+resistorPart()+'</g>'+
   '<text x="'+rx+'" y="112" text-anchor="middle" font-size="4.4" font-weight="700" fill="#c9d4df" font-family="system-ui,Arial,sans-serif">1 k&Omega;</text>';
 }
+/* AC source from the circuit image: grey body, green screen with a moving sine wave, 3 knobs, red + and black - terminals. Drawn around (0,0), terminals at x = +-15.9 */
+function acSource(cx,cy,s){
+ var d='',x,y,p=13,a=3,cyw=-2.1;
+ for(x=-10;x<=23.01;x+=.5){y=cyw-a*Math.sin(2*Math.PI*x/p);d+=(d?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)}
+ var anim=reduced?'':'<animateTransform attributeName="transform" type="translate" from="0 0" to="-'+p+' 0" dur="1.6s" repeatCount="indefinite"/>';
+ var kn=[-6.5,0,6.5].map(function(k){return '<circle cx="'+k+'" cy="6.9" r="2" fill="#dfe3ea" stroke="#1b1e22" stroke-width=".5"/><path d="M'+k+' 6.9V5.4" stroke="#1b1e22" stroke-width=".5" stroke-linecap="round"/>'}).join('');
+ return '<g transform="translate('+cx+' '+cy+') scale('+s+')">'+
+  '<defs><linearGradient id="xsAcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ea4ac"/><stop offset=".45" stop-color="#555b65"/><stop offset="1" stop-color="#2a2f37"/></linearGradient><clipPath id="xsAcClip"><rect x="-10" y="-7.2" width="20" height="10.2" rx="1.2"/></clipPath></defs>'+
+  '<rect x="-13.4" y="-9.4" width="28" height="20.4" rx="3.6" fill="#000" opacity=".25"/>'+
+  '<rect x="-14" y="-10.2" width="28" height="20.4" rx="3.6" fill="url(#xsAcG)" stroke="#14171b" stroke-width=".7"/>'+
+  '<rect x="-10.6" y="-7.8" width="21.2" height="11.4" rx="1.8" fill="#0d1410"/>'+
+  '<rect x="-10" y="-7.2" width="20" height="10.2" rx="1.2" fill="#a9e0aa"/>'+
+  '<path d="M0 -7.2V3M-10 -2.1H10" stroke="#6fb36f" stroke-width=".3" fill="none"/>'+
+  '<g clip-path="url(#xsAcClip)"><g>'+anim+'<path d="'+d+'" fill="none" stroke="#1f5f2b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g></g>'+
+  kn+
+  '<circle cx="-15.9" cy="0" r="2.7" fill="#d62033" stroke="#7a0f1a" stroke-width=".6"/><text x="-15.9" y="1.5" text-anchor="middle" font-size="4.4" font-weight="800" fill="#fff" font-family="system-ui,Arial,sans-serif">+</text>'+
+  '<circle cx="15.9" cy="0" r="2.7" fill="#17191c" stroke="#000" stroke-width=".6"/><text x="15.9" y="1.4" text-anchor="middle" font-size="4.4" font-weight="800" fill="#fff" font-family="system-ui,Arial,sans-serif">&minus;</text>'+
+  '</g>';
+}
+function acLabel(x,y,txt){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="4.8" font-weight="800" fill="#ffd23f" font-family="system-ui,Arial,sans-serif">'+txt+'</text>'}
+function acUnit(v,u){ /* peak value with unit: 0.5 mA -> 500 uA */ return v<1?(Math.round(v*1000))+' &micro;'+u+' AC':v+' m'+u+' AC' }
+function r1kLabel(x,y){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="4.4" font-weight="700" fill="#c9d4df" font-family="system-ui,Arial,sans-serif">1 k&Omega;</text>'}
+/* AC voltage: AC source + 1 kohm in one loop, DMM probes across the resistor (parallel) */
+function sceneACVolt(){
+ return RDEFS+lead('M-26 91H26')+resistorPart()+r1kLabel(0,102)+
+  lead('M-26 91H-34V114H-15.9')+lead('M26 91H34V114H15.9')+acSource(0,114,1)+acLabel(0,131.5,AC.vp+' V AC');
+}
+/* AC current: AC source + 1 kohm + DMM in one series loop */
+function sceneACAmp(){
+ var by=108,sx=-30,ss=.9,rx=12,rs=.8,tl=(sx-15.9*ss).toFixed(2),tr=(sx+15.9*ss).toFixed(2);
+ return RDEFS+
+  lead('M-20 90V92.5H-54V'+by+'H'+tl)+
+  lead('M'+tr+' '+by+'H'+(rx-17*rs))+
+  lead('M'+(rx+17*rs)+' '+by+'H34V92.5H20V90')+
+  '<g transform="translate('+rx+' '+by+') scale('+rs+') translate(0 -91)">'+resistorPart()+'</g>'+
+  r1kLabel(rx,by+11)+acSource(sx,by,ss)+acLabel(sx,by+15.5,acUnit(AC.vp,'A'));
+}
 function setScene(html){var g=document.getElementById('xsScene');if(g)g.innerHTML=html}
-function nextScene(){ /* resistance -> voltage -> current -> ... */
- scI=(scI+1)%SC.length;var sc=SC[scI];clearTimeout(showT);S.dmm.hd=false;
+function nextScene(){ /* every 10 s: a random scene (the next one is already drawn by lot so the caption can announce it) */
+ curSc=nxtSc||randomScene(curSc);nxtSc=randomScene(curSc);var sc=curSc;
+ clearTimeout(showT);S.dmm.hd=false;S.dmm.acAmp=0;
  if(sc==='oh'){
   setScene(RESISTOR);var r=pickResistor();S.dmm.mode='oh';S.dmm.val=Infinity;drawDmm();      /* probes just moved: OL */
   showT=setTimeout(function(){S.dmm.val=r.nom*(1+(Math.random()-.5)*.02);S.dmm.hd=false;drawDmm();updCap()},900);
@@ -922,23 +965,40 @@ function nextScene(){ /* resistance -> voltage -> current -> ... */
   var v=[1.5,3,4.5,9,12][Math.floor(Math.random()*5)];BAT.v=v;
   setScene(sceneVolt(v));S.dmm.mode='dv';S.dmm.val=0;drawDmm();
   showT=setTimeout(function(){S.dmm.val=v*(1.03+Math.random()*.03);S.dmm.hd=false;drawDmm();updCap()},900);
- }else{
+ }else if(sc==='da'){
   var v2=[3,5,9,12][Math.floor(Math.random()*4)];BAT.v=v2;BAT.r=1000*(1+(Math.random()-.5)*.02);
   setScene(sceneAmp(v2));S.dmm.mode='da';S.dmm.val=0;drawDmm();
   showT=setTimeout(function(){S.dmm.val=v2*1.02/BAT.r;S.dmm.hd=false;drawDmm();updCap()},900);
+ }else{ /* av / aa: AC source (peak value + 50 or 60 Hz), the DMM shows the RMS value */
+  AC.vp=[2,3,5,9,12,15][Math.floor(Math.random()*6)];AC.f=Math.random()<.5?50:60;AC.vrms=AC.vp/Math.SQRT2;
+  if(sc==='av'){
+   acT0=performance.now();setScene(sceneACVolt());S.dmm.mode='av';S.dmm.val=0;drawDmm();
+   showT=setTimeout(function(){S.dmm.val=AC.vrms;S.dmm.acAmp=reduced?0:AC.vp;S.dmm.hd=false;drawDmm();updCap()},900);
+  }else{
+   acT0=performance.now();setScene(sceneACAmp());S.dmm.mode='aa';S.dmm.val=0;drawDmm();
+   showT=setTimeout(function(){S.dmm.val=AC.vrms/1000;S.dmm.acAmp=reduced?0:AC.vp/1000;S.dmm.hd=false;drawDmm();updCap()},900);
+  }
  }
  nextAt=Date.now()+10000;updCap();
 }
 function newResistor(){nextScene()}
 function updCap(){
- var left=Math.max(0,Math.ceil((nextAt-Date.now())/1000)),sc=SC[Math.max(0,scI)],h;
+ var left=Math.max(0,Math.ceil((nextAt-Date.now())/1000)),sc=curSc||'oh',h;
  if(sc==='oh')h='<b>Resistor: '+fmtR(R.nom)+' &plusmn;'+R.tolPct+'%</b> &middot; '+R.names.join(' &middot; ')+'<br>DMM in resistance mode (&Omega;)';
  else if(sc==='dv')h='<b>Battery: '+BAT.v+' V</b> &middot; red probe on +, black probe on &minus;<br>DMM in DC voltage mode (V=), connected in parallel';
- else h='<b>Battery '+BAT.v+' V + 1 k&Omega; resistor</b> &middot; I = V / R<br>DMM in DC current mode (A=), connected in series';
- var nx=['Volt (battery)','Amps (battery + 1 k&Omega;)','Ohm (resistor)'][Math.max(0,scI)];capEl.innerHTML=h+'<br>Next: '+nx+' in '+left+'s';
+ else if(sc==='da')h='<b>Battery '+BAT.v+' V + 1 k&Omega; resistor</b> &middot; I = V / R<br>DMM in DC current mode (A=), connected in series';
+ else if(sc==='av')h='<b>AC source: '+AC.vp+' V peak, '+AC.f+' Hz</b> &middot; v(t) = V<sub>p</sub> &middot; sin(&omega;t)<br>DMM in AC voltage mode (V~), parallel across the 1 k&Omega; resistor: the display swings +'+AC.vp+' V &harr; &minus;'+AC.vp+' V with the sine wave (RMS = '+AC.vrms.toFixed(2)+' V)';
+ else h='<b>AC source '+AC.vp+' V peak + 1 k&Omega; resistor</b> &middot; i(t) = v(t) / R<br>DMM in AC current mode (A~), in series: the display swings +'+AC.vp+' mA &harr; &minus;'+AC.vp+' mA with the sine wave (RMS = '+AC.vrms.toFixed(2)+' mA)';
+ capEl.innerHTML=h+'<br>Next (random): '+SCN[nxtSc||'oh']+' in '+left+'s';
+}
+function tickAc(){ /* AC scenes: the LCD follows the sine wave drawn on the source screen (same period, same phase): positive, 0, negative */
+ if(!S.dmm.acAmp||S.dmm.hd||!visible||document.hidden)return;
+ S.dmm.val=S.dmm.acAmp*Math.sin(2*Math.PI*(performance.now()-acT0)/SINE_T);
+ var f=DMMAPI.format(S.dmm.mode,S.dmm.val),seg=dmmSvg.querySelector('[data-role="seg"]'),un=dmmSvg.querySelector('[data-role="dmmu"]');
+ if(seg&&window.SEG7)SEG7.fill(seg,f.t);if(un&&un.textContent!==f.u)un.textContent=f.u;
 }
 function tickDmm(){ /* the last digit breathes a little, like a real meter */
- if(S.dmm.hd||S.dmm.mode==='off')return;
+ if(S.dmm.hd||S.dmm.mode==='off'||S.dmm.acAmp)return;
  var m=S.dmm.mode,jit=(m==='oh')?0:(Math.random()-.5)*.0016;
  var f=DMMAPI.format(m,S.dmm.val*(1+jit)),seg=dmmSvg.querySelector('[data-role="seg"]'),un=dmmSvg.querySelector('[data-role="dmmu"]');
  if(seg&&window.SEG7)SEG7.fill(seg,f.t);if(un)un.textContent=f.u;
@@ -1001,9 +1061,9 @@ function frame(now){
 function start(){if(running||reduced)return;running=true;t0=performance.now();raf=requestAnimationFrame(frame)}
 function stop(){running=false;cancelAnimationFrame(raf)}
 /* timers: reshuffle every 9 s, meter jitter every 450 ms; both pause when the section is off screen or the pointer is over the list */
-var tmShuffle=0,tmDmm=0,tmRes=0;
+var tmShuffle=0,tmDmm=0,tmRes=0,tmAc=0;
 function loop(){
- clearInterval(tmShuffle);clearInterval(tmDmm);
+ clearInterval(tmShuffle);clearInterval(tmDmm);clearInterval(tmAc);tmAc=setInterval(tickAc,50);
  tmShuffle=setInterval(function(){if(!visible||hover||document.hidden||Date.now()<resumeAt)return;swapList()},9000);
  tmDmm=setInterval(function(){if(!visible||document.hidden)return;if(Date.now()>=nextAt){nextScene();return}tickDmm();updCap()},450);clearInterval(tmRes);
 }
@@ -1040,7 +1100,7 @@ var boardEl=dmmSvg.parentNode;
 boardEl.style.cursor='pointer';boardEl.title='Open this measurement in the simulator';
 boardEl.addEventListener('click',function(ev){
  if(ev.target.closest&&ev.target.closest('[data-role]'))return;
- var want={oh:175,dv:173,da:174}[SC[Math.max(0,scI)]],pool=EX.filter(function(x){return x[0]===17&&x[1]===want});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
+ var ws={oh:[175],dv:[173],da:[174],av:[176,177],aa:[176,177]}[curSc]||[175],want=ws[Math.floor(Math.random()*ws.length)],pool=EX.filter(function(x){return x[0]===17&&x[1]===want});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
 });
 listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
 listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
