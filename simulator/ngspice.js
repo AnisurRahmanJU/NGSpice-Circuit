@@ -53,10 +53,6 @@ function parse(text){
 /* ---------- simulation engine (MNA: .op .dc .ac .tran) ---------- */
 const SU={t:1e12,g:1e9,meg:1e6,k:1e3,m:1e-3,u:1e-6,n:1e-9,p:1e-12,f:1e-15,mil:25.4e-6};
 function num(s){const m=/^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(meg|mil|[tgkmunpf])?/i.exec(s==null?'':String(s));return m?+m[1]*(m[2]?SU[m[2].toLowerCase()]:1):NaN}
-/* value text -> clean SPICE value: '41 mega' / '41 Mega ohm' / '10 kilo ohm' / '4.7 uF' -> '41Meg' / '41Meg' / '10k' / '4.7u'. NGSpice stops reading at the first space, so '41 mega' would be only 41 ohm. Anything that is not a plain number + multiplier (+ unit) is returned unchanged. */
-const SPW={mega:'Meg',meg:'Meg',giga:'G',g:'G',tera:'T',t:'T',kilo:'k',k:'k',milli:'m',m:'m',micro:'u',u:'u','µ':'u',nano:'n',n:'n',pico:'p',p:'p',femto:'f',f:'f',mil:'mil'};
-function spiceVal(v){const o=String(v==null?'':v),m=/^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(mega|meg|giga|tera|kilo|milli|micro|nano|pico|femto|mil|[tgkmunpfµ])?\s*(?:ohms?|ω|farads?|henr(?:y|ies)|volts?|amps?|[fhva])?\s*$/i.exec(o);
-  if(!m)return o;const r=m[1]+(m[2]?SPW[m[2].toLowerCase()]:'');return r===o.trim()?o:r}
 function eng(v,sp){if(!isFinite(v))return String(v);if(v===0)return'0';const P=['f','p','n',sp?'u':'µ','m','','k',sp?'meg':'M','G','T'];let e=Math.floor(Math.log10(Math.abs(v))/3);e=Math.max(-5,Math.min(4,e));return +(v/Math.pow(10,3*e)).toPrecision(sp?6:3)+P[e+5]}
 function spec(v){const o={dc:null,acm:0,acp:0,w:null};let s=v||'';
   const f=/\b(sin|pulse|pwl|tri|saw|noise)\s*\(([^)]*)\)/i.exec(s);if(f){o.w={t:f[1].toLowerCase(),a:f[2].trim().split(/[\s,]+/).map(num)};s=s.replace(f[0],' ')}
@@ -564,7 +560,7 @@ function extract(M){
 function genNetlist(M){
   const X=extract(M),L=['.title '+(String(M.title||'').replace(/\s+/g,' ').trim()||'Circuit')],N=M.notes||[],nt=k=>N.filter(n=>n.at===k).map(n=>n.t);L.push(...nt('head'));
   M.parts.forEach(p=>{const S=SYMS[p.t];if(!S.pre)return;const g=n=>X.pin[p.id+'.'+n];let s;
-    switch(S.fmt){case'two':s=p.t==='FUSE'?`${p.n} ${g('1')} ${g('2')} ${p.bn?'1G':'10m'} I=${fuseA(p.v)}`:`${p.n} ${g('1')} ${g('2')} ${spiceVal(p.v)}`;break;case'Q':s=`${p.n} ${g('c')} ${g('b')} ${g('e')} ${p.v}`;break;
+    switch(S.fmt){case'two':s=p.t==='FUSE'?`${p.n} ${g('1')} ${g('2')} ${p.bn?'1G':'10m'} I=${fuseA(p.v)}`:`${p.n} ${g('1')} ${g('2')} ${p.v}`;break;case'Q':s=`${p.n} ${g('c')} ${g('b')} ${g('e')} ${p.v}`;break;
       case'M':s=`${p.n} ${g('d')} ${g('g')} ${g('s')} ${g('b')||g('s')} ${p.v}`;break;case'OA':s=`${p.n} ${g('out')} 0 ${g('inp')} ${g('inn')} ${p.v}`;break;
       case'E':s=`${p.n} ${g('p')} ${g('n')} ${g('cp')} ${g('cn')} ${p.v}`;break;
       case'X':s=`${p.n} ${S.order.map(g).join(' ')} ${p.v}`;break;
