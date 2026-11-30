@@ -87,8 +87,11 @@
     if (isNaN(v)) return { t: 'OL', u: top[3] };
     let a = Math.abs(v); if (a < 1e-12) a = 0;
     if (I.kind === 'A' && a >= SHORT_A) return { t: 'SHORT', u: 'A' };
-    if (!isFinite(a) || a > top[0] * 1.0005) return { t: 'OL', u: I.kind === 'R' ? 'Ω' : top[3] };
-    const r = R.find((q) => a <= q[0] * 1.0005) || top;
+    /* tolerance on the range limit: V / A 0.05 %; ohms 0.2 % because the 0.4 V test current of a 40 MOhm resistor is only 10 nA and the
+       solver (reltol 1e-3) can read an exact 40 MOhm as 40.03 MOhm.  1000 V (DC and AC RMS), 10 A and 40 MOhm are the OL limits. */
+    const tol = I.kind === 'R' ? 1.002 : 1.0005;
+    if (!isFinite(a) || a > top[0] * tol) return { t: 'OL', u: I.kind === 'R' ? 'Ω' : top[3] };
+    const r = R.find((q) => a <= q[0] * tol) || top;
     return { t: (v < 0 && a !== 0 ? '-' : '') + (a / r[1]).toFixed(r[2]), u: r[3] };
   }
   /* DMM.range: 'real' (default, handheld limits) or 'ext' (nA..kA, uV..MV, mohm..Mohm) */
