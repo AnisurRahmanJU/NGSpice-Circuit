@@ -952,13 +952,6 @@ function setVB(){const r=svg.getBoundingClientRect();if(r.width)S.vb.h=S.vb.w*r.
 function bounds(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;S.M.parts.forEach(p=>{const b=partBox(p);x0=Math.min(x0,b[0]-2);y0=Math.min(y0,b[1]-5);x1=Math.max(x1,b[2]+8);y1=Math.max(y1,b[3]+4)});S.M.wires.forEach(w=>w.pts.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}));return x0>1e8?null:{x0,y0,x1,y1}}
 function fit(){const b=bounds(),r=svg.getBoundingClientRect(),ar=(r.width||1000)/(r.height||600);
   if(!b){S.vb={x:-100,y:-60,w:1000,h:1000/ar};setVB();return}
-  if(window.parent!==window){/* embedded (website hero): auto zoom so the circuit fills the frame, clear of the floating toolbar */
-    const W=r.width||1000,H=r.height||600,tb=document.querySelector('.tools'),pad=20,
-      top=tb?Math.min(H*.45,tb.offsetTop+tb.offsetHeight+4):0,
-      bw=Math.max(1,(b.x1-b.x0)*U),bh=Math.max(1,(b.y1-b.y0)*U),
-      sc=Math.max(.2,Math.min(3,(W-2*pad)/bw,(H-top-pad)/bh)),
-      cxp=(b.x0+b.x1)/2*U,cyp=(b.y0+b.y1)/2*U;
-    S.vb={x:cxp-W/(2*sc),y:cyp-(top+(H-top-pad/2)/2)/sc,w:W/sc,h:H/sc};setVB();return}
   let w=(b.x1-b.x0)*U+80,h=(b.y1-b.y0)*U+80;if(w/h<ar)w=h*ar;else h=w/ar;w=Math.max(w,(r.width||1000)/1.5);
   S.vb={x:(b.x0+b.x1)/2*U-w/2,y:(b.y0+b.y1)/2*U-h/2,w,h};setVB()}
 function zoom(f,cx,cy){const v=S.vb;if(cx==null){cx=v.x+v.w/2;cy=v.y+v.h/2}const nw=Math.max(120,Math.min(8000,v.w*f)),k=nw/v.w;v.x=cx-(cx-v.x)*k;v.y=cy-(cy-v.y)*k;v.w=nw;S.touched=true;setVB()}
