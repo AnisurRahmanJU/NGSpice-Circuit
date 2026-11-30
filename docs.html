@@ -17,6 +17,24 @@
 @media(max-width:600px){.apps ul{grid-template-columns:1fr}.frame iframe{height:600px}}
 .toc{display:flex;align-items:center;gap:12px;padding:28px 0 8px}.toc label{font-weight:700;color:var(--mut);white-space:nowrap}.toc select{flex:1;max-width:620px;padding:12px 14px;font:inherit;font-size:16px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .tp{display:none}.tp.on{display:block}
+
+/* ---- PDF reference guides (live view + download) ---- */
+.pdfs{border-top:1px solid var(--line);padding:44px 0 56px;margin-top:8px}
+.pdfs .ph{margin-bottom:22px}.pdfs .ph h2{margin:2px 0 6px;font-size:26px}.pdfs .ph p{margin:0;color:var(--mut);font-size:15px;max-width:820px}
+.pdfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pdfcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pdfcard .pt{display:flex;gap:14px;align-items:flex-start;padding:16px 18px 12px}
+.pdfcard .pi{flex:0 0 auto;width:44px;height:44px;border-radius:10px;background:var(--accent-t);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px}
+.pdfcard h3{margin:0 0 4px;font-size:17px;line-height:1.3;color:var(--ink)}.pdfcard .pd{margin:0;color:var(--mut);font-size:13.5px;line-height:1.5}
+.pdfcard .pb{display:flex;flex-wrap:wrap;gap:10px;padding:4px 18px 14px}
+.pdfcard .btn.o{background:var(--panel);color:var(--ink);border-color:var(--line)}.pdfcard .btn.o:hover{border-color:var(--accent);color:var(--accent)}
+.pdfcard .pf{position:relative;border-top:1px solid var(--line);background:#e9edf2}
+.pdfcard .pf iframe{display:block;width:100%;height:max(640px,calc(100vh - 90px));border:0;background:#fff}
+.pdfcard .pfb{display:none;padding:22px 18px;color:var(--mut);font-size:14px;text-align:center}
+.pdfcard .pfb a{color:var(--accent);font-weight:700}
+.pdfcard .pf.nofb iframe{display:none}.pdfcard .pf.nofb .pfb{display:block}
+@media(max-width:1000px){.pdfgrid{grid-template-columns:1fr}}
+@media(max-width:600px){.pdfcard .pf iframe{height:560px}.pdfcard .pb .btn{flex:1 1 100%;justify-content:center}}
 </style></head>
 <body data-page="docs"><div id="site-header"></div>
 <div class="page-head"><div class="wrap"><div class="eyebrow">Documentation</div><h1>19 Topics, Live Circuits</h1><p>Each topic shows the real circuit window with the VirtuScope, plus its definition, build steps, importance and real-life applications.</p></div></div>
@@ -116,6 +134,21 @@
 <div class="exbar"><label>Select Example</label><select class="exs"></select><a class="btn p sm open" target="_blank" href="simulator/"><i class="fa-solid fa-up-right-from-square"></i> Open full simulator</a></div>
 <div class="frame"><iframe title="Circuit window" data-lazy="1"></iframe></div>
 <div class="apps"><h4>Related applications in real life</h4><ul><li><i class="fa-solid fa-circle-check"></i>Fan and motor speed knobs</li><li><i class="fa-solid fa-circle-check"></i>Volume controls on radios and amplifiers</li><li><i class="fa-solid fa-circle-check"></i>Lamp and LED dimmers</li><li><i class="fa-solid fa-circle-check"></i>Buzzer and alarm loudness adjustment</li></ul></div></article></div>
+
+<section class="pdfs" id="pdf-guides" aria-labelledby="pdf-h"><div class="wide">
+<div class="ph"><div class="eyebrow">Reference Guides</div><h2 id="pdf-h">Ngspice PDF Guides &middot; Live View &amp; Download</h2><p>Read both guides right here on this page, or download a copy for offline use.</p></div>
+<div class="pdfgrid">
+<article class="pdfcard">
+<div class="pt"><div class="pi"><i class="fa-solid fa-file-pdf"></i></div><div><h3>A to Z ngspice Ultimate Master Command Reference Guide</h3><p class="pd">Every ngspice command grouped into four domains &ndash; analysis, models &amp; hierarchy, scripting, and solver options &ndash; with syntax, parameters and netlist examples. 7 pages.</p></div></div>
+<div class="pb"><a class="btn p sm" href="A-to-Z-ngspice-Ultimate-Master-Command-Reference-Guide-v3.pdf" download="A-to-Z-ngspice-Ultimate-Master-Command-Reference-Guide-v3.pdf"><i class="fa-solid fa-download"></i> Download PDF</a><a class="btn o sm" href="A-to-Z-ngspice-Ultimate-Master-Command-Reference-Guide-v3.pdf" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Open in new tab</a></div>
+<div class="pf"><iframe title="A to Z ngspice Ultimate Master Command Reference Guide (PDF)" data-src="A-to-Z-ngspice-Ultimate-Master-Command-Reference-Guide-v3.pdf#view=FitH" loading="lazy"></iframe><div class="pfb">Your browser cannot show the PDF here. <a href="A-to-Z-ngspice-Ultimate-Master-Command-Reference-Guide-v3.pdf" target="_blank" rel="noopener">Open it in a new tab</a> or use Download PDF.</div></div>
+</article>
+<article class="pdfcard">
+<div class="pt"><div class="pi"><i class="fa-solid fa-file-pdf"></i></div><div><h3>Ngspice Simulation Reference &amp; Platform Guide</h3><p class="pd">Supported SPICE directives, control commands, platform limitations and best practices for the web-based simulation engine. 3 pages.</p></div></div>
+<div class="pb"><a class="btn p sm" href="Ngspice%20Simulation%20Reference%20%26%20Platform%20Guide.pdf" download="Ngspice Simulation Reference & Platform Guide.pdf"><i class="fa-solid fa-download"></i> Download PDF</a><a class="btn o sm" href="Ngspice%20Simulation%20Reference%20%26%20Platform%20Guide.pdf" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Open in new tab</a></div>
+<div class="pf"><iframe title="Ngspice Simulation Reference and Platform Guide (PDF)" data-src="Ngspice%20Simulation%20Reference%20%26%20Platform%20Guide.pdf#view=FitH" loading="lazy"></iframe><div class="pfb">Your browser cannot show the PDF here. <a href="Ngspice%20Simulation%20Reference%20%26%20Platform%20Guide.pdf" target="_blank" rel="noopener">Open it in a new tab</a> or use Download PDF.</div></div>
+</article>
+</div></div></section>
 <div id="site-footer"></div><script src="site.js"></script><script src="docs-data.js"></script><script>
 (function(){var D=window.DOCS_DATA;
 /* Inside the frame: only the parts list (drag and drop) and the circuit window. Topic / example menus are on this page. */
@@ -195,6 +228,17 @@ show(fromHash());
 try{if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch(e){}
 })();
 </script><script>
+/* PDF live view: load each viewer only when it scrolls near the screen; phones that cannot embed PDFs get the open/download fallback */
+(function(){
+ var frames=[].slice.call(document.querySelectorAll('#pdf-guides iframe[data-src]'));
+ var mobilePdf=!(navigator.pdfViewerEnabled===undefined?!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent):navigator.pdfViewerEnabled)||/iPhone|iPad|iPod/i.test(navigator.userAgent);
+ function load(f){if(f.src)return;if(mobilePdf){f.parentNode.classList.add('nofb');return}f.src=f.getAttribute('data-src')}
+ if(!('IntersectionObserver' in window)){frames.forEach(load);return}
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){load(e.target);io.unobserve(e.target)}})},{rootMargin:'400px 0px'});
+ frames.forEach(function(f){io.observe(f)});
+})();
+</script>
+<script>
 /* Open every simulator link (header nav, body, footer) in a new tab */
 (function(){
  function fix(){
