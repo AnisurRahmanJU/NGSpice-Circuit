@@ -75,60 +75,60 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 
 <!-- ============ RESISTOR COLOR CODE GAME (inline CSS + inline JS) ============ -->
 <style>
-#rcgame,#rgSol{--rg-bg1:#d7e9f5;--rg-bg2:#d7e9f5;--rg-card:#e8f2fa;--rg-in:#dcebf6;--rg-line:#b6d1e4;--rg-ink:#1f3a4d;--rg-mut:#56718a;--rg-acc:#2f7fb5;--rg-acc2:#4a98cb;--rg-head:#2f7fb5;--rg-sh:0 2px 4px rgba(31,90,140,.07),0 10px 26px rgba(31,90,140,.12)}
-:root[data-theme="dark"] #rcgame,:root[data-theme="dark"] #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rcgame,:root:not([data-theme="light"]) #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}}
-#rcgame{padding:56px 0 60px;background:linear-gradient(160deg,var(--rg-bg1),var(--rg-bg2));color:var(--rg-ink);border-bottom:1px solid var(--rg-line)}
-#rcgame .rg-head{text-align:center;max-width:760px;margin:0 auto 30px}
-#rcgame .rg-head h2{margin:6px 0 8px;color:var(--rg-ink)}
-#rcgame .eyebrow{color:var(--rg-acc)}
-#rcgame .rg-head .sub{margin:0 auto;color:var(--rg-mut)}
-#rcgame .rg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;max-width:1140px;margin:0 auto;padding:0 22px;align-items:stretch}
-#rcgame .rg-card{background:var(--rg-card);border:1px solid var(--rg-line);border-radius:16px;padding:20px 22px;box-shadow:var(--rg-sh);min-width:0}
-#rcgame .rg-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:12px}
-#rcgame .rg-top label{font-size:13px;color:var(--rg-mut);font-weight:600;display:flex;align-items:center;gap:8px}
-#rcgame select{padding:6px 10px;border:1px solid var(--rg-line);border-radius:7px;background:var(--rg-in);color:var(--rg-ink);font-weight:600;font-size:14px;font-family:inherit}
-#rcgame .rg-stats{display:flex;gap:8px;flex-wrap:wrap}
-#rcgame .rg-stats span{font-size:12.5px;font-weight:700;border:1px solid var(--rg-line);border-radius:99px;padding:3px 11px;color:var(--rg-mut);background:var(--rg-in)}
-#rcgame .rg-stats b{color:var(--rg-acc)}
-#rcgame .rg-ask{text-align:center;margin:6px 0 4px;color:var(--rg-mut);font-size:14px}
-#rcgame .rg-val{text-align:center;font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1.1;color:var(--rg-ink);letter-spacing:-.01em}
-#rcgame .rg-val small{font-size:.5em;font-weight:700;color:var(--rg-acc);margin-left:8px}
-#rcgame .rg-pv{display:block;width:100%;max-height:150px;margin:12px 0 6px}
-#rcgame .rg-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
-#rcgame .rg-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:1px solid var(--rg-line);background:var(--rg-in);color:var(--rg-ink);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer}
-#rcgame .rg-btn:hover{border-color:var(--rg-acc)}
-#rcgame .rg-btn.p{background:var(--rg-acc);border-color:var(--rg-acc);color:#fff}
-#rcgame .rg-btn.p:hover{background:var(--rg-acc2);border-color:var(--rg-acc2)}
-:root[data-theme="dark"] #rcgame .rg-btn.p{color:#0c2233}
-#rcgame .rg-btn.s{color:#9a5f10}
-:root[data-theme="dark"] #rcgame .rg-btn.s{color:#f0c27a}
-#rcgame .rg-btn:disabled{opacity:.5;cursor:default}
-#rcgame .rg-msg{margin-top:14px;min-height:48px;padding:11px 14px;border-radius:10px;font-size:14.5px;line-height:1.5;border:1px solid var(--rg-line);color:var(--rg-mut);background:var(--rg-in)}
-#rcgame .rg-msg.ok{color:#146c3a;background:rgba(31,157,85,.12);border-color:rgba(31,157,85,.5)}
-#rcgame .rg-msg.bad{color:#a32424;background:rgba(214,48,48,.10);border-color:rgba(214,48,48,.45)}
-#rcgame .rg-msg.warn{color:#8a5300;background:rgba(240,138,28,.13);border-color:rgba(240,138,28,.5)}
-:root[data-theme="dark"] #rcgame .rg-msg.ok{color:#6ee7a1}
-:root[data-theme="dark"] #rcgame .rg-msg.bad{color:#ff9b9b}
-:root[data-theme="dark"] #rcgame .rg-msg.warn{color:#ffc065}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rcgame .rg-msg.ok{color:#6ee7a1}:root:not([data-theme="light"]) #rcgame .rg-msg.bad{color:#ff9b9b}:root:not([data-theme="light"]) #rcgame .rg-msg.warn{color:#ffc065}}
-#rcgame .rg-win{animation:rgwin .9s ease-out 1}
+#resistor,#rgSol{--rg-bg1:#d7e9f5;--rg-bg2:#d7e9f5;--rg-card:#e8f2fa;--rg-in:#dcebf6;--rg-line:#b6d1e4;--rg-ink:#1f3a4d;--rg-mut:#56718a;--rg-acc:#2f7fb5;--rg-acc2:#4a98cb;--rg-head:#2f7fb5;--rg-sh:0 2px 4px rgba(31,90,140,.07),0 10px 26px rgba(31,90,140,.12)}
+:root[data-theme="dark"] #resistor,:root[data-theme="dark"] #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #resistor,:root:not([data-theme="light"]) #rgSol{--rg-bg1:#12212d;--rg-bg2:#142633;--rg-card:#1a2f3f;--rg-in:#162938;--rg-line:#2b4659;--rg-ink:#dce9f3;--rg-mut:#94aebf;--rg-acc:#7bbfe8;--rg-acc2:#5aa6d6;--rg-head:#10202a;--rg-sh:0 10px 28px rgba(0,0,0,.35)}}
+#resistor{scroll-margin-top:72px;padding:56px 0 60px;background:linear-gradient(160deg,var(--rg-bg1),var(--rg-bg2));color:var(--rg-ink);border-bottom:1px solid var(--rg-line)}
+#resistor .rg-head{text-align:center;max-width:760px;margin:0 auto 30px}
+#resistor .rg-head h2{margin:6px 0 8px;color:var(--rg-ink)}
+#resistor .eyebrow{color:var(--rg-acc)}
+#resistor .rg-head .sub{margin:0 auto;color:var(--rg-mut)}
+#resistor .rg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;max-width:1140px;margin:0 auto;padding:0 22px;align-items:stretch}
+#resistor .rg-card{background:var(--rg-card);border:1px solid var(--rg-line);border-radius:16px;padding:20px 22px;box-shadow:var(--rg-sh);min-width:0}
+#resistor .rg-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:12px}
+#resistor .rg-top label{font-size:13px;color:var(--rg-mut);font-weight:600;display:flex;align-items:center;gap:8px}
+#resistor select{padding:6px 10px;border:1px solid var(--rg-line);border-radius:7px;background:var(--rg-in);color:var(--rg-ink);font-weight:600;font-size:14px;font-family:inherit}
+#resistor .rg-stats{display:flex;gap:8px;flex-wrap:wrap}
+#resistor .rg-stats span{font-size:12.5px;font-weight:700;border:1px solid var(--rg-line);border-radius:99px;padding:3px 11px;color:var(--rg-mut);background:var(--rg-in)}
+#resistor .rg-stats b{color:var(--rg-acc)}
+#resistor .rg-ask{text-align:center;margin:6px 0 4px;color:var(--rg-mut);font-size:14px}
+#resistor .rg-val{text-align:center;font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1.1;color:var(--rg-ink);letter-spacing:-.01em}
+#resistor .rg-val small{font-size:.5em;font-weight:700;color:var(--rg-acc);margin-left:8px}
+#resistor .rg-pv{display:block;width:100%;max-height:150px;margin:12px 0 6px}
+#resistor .rg-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+#resistor .rg-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:1px solid var(--rg-line);background:var(--rg-in);color:var(--rg-ink);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer}
+#resistor .rg-btn:hover{border-color:var(--rg-acc)}
+#resistor .rg-btn.p{background:var(--rg-acc);border-color:var(--rg-acc);color:#fff}
+#resistor .rg-btn.p:hover{background:var(--rg-acc2);border-color:var(--rg-acc2)}
+:root[data-theme="dark"] #resistor .rg-btn.p{color:#0c2233}
+#resistor .rg-btn.s{color:#9a5f10}
+:root[data-theme="dark"] #resistor .rg-btn.s{color:#f0c27a}
+#resistor .rg-btn:disabled{opacity:.5;cursor:default}
+#resistor .rg-msg{margin-top:14px;min-height:48px;padding:11px 14px;border-radius:10px;font-size:14.5px;line-height:1.5;border:1px solid var(--rg-line);color:var(--rg-mut);background:var(--rg-in)}
+#resistor .rg-msg.ok{color:#146c3a;background:rgba(31,157,85,.12);border-color:rgba(31,157,85,.5)}
+#resistor .rg-msg.bad{color:#a32424;background:rgba(214,48,48,.10);border-color:rgba(214,48,48,.45)}
+#resistor .rg-msg.warn{color:#8a5300;background:rgba(240,138,28,.13);border-color:rgba(240,138,28,.5)}
+:root[data-theme="dark"] #resistor .rg-msg.ok{color:#6ee7a1}
+:root[data-theme="dark"] #resistor .rg-msg.bad{color:#ff9b9b}
+:root[data-theme="dark"] #resistor .rg-msg.warn{color:#ffc065}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #resistor .rg-msg.ok{color:#6ee7a1}:root:not([data-theme="light"]) #resistor .rg-msg.bad{color:#ff9b9b}:root:not([data-theme="light"]) #resistor .rg-msg.warn{color:#ffc065}}
+#resistor .rg-win{animation:rgwin .9s ease-out 1}
 @keyframes rgwin{0%{box-shadow:0 0 0 0 rgba(31,157,85,.7)}100%{box-shadow:0 0 0 22px rgba(31,157,85,0)}}
-#rcgame .rg-pick h3{margin:0 0 4px;font-size:18px}
-#rcgame .rg-pick h3{color:var(--rg-ink)}
-#rcgame .rg-pick .hint{margin:0 0 12px;font-size:13px;color:var(--rg-mut)}
-#rcgame .rg-band{padding:9px 0;border-top:1px dashed var(--rg-line)}
-#rcgame .rg-band:first-of-type{border-top:0}
-#rcgame .rg-bl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--rg-mut);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
-#rcgame .rg-band.wrong .rg-bl{color:#d63030}
-#rcgame .rg-band.wrong .rg-bl::after{content:"check this band";text-transform:none;letter-spacing:0;font-weight:600}
-#rcgame .rg-sw{display:flex;flex-wrap:wrap;gap:5px}
-#rcgame .rg-s{min-width:38px;height:30px;padding:0 6px;border:1px solid rgba(0,0,0,.4);border-radius:6px;font:700 11px ui-monospace,Menlo,Consolas,monospace;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 1px rgba(0,0,0,.25)}
-#rcgame .rg-s:hover{filter:brightness(1.12)}
-#rcgame .rg-s:focus-visible{outline:2.5px solid var(--rg-acc);outline-offset:2px}
-#rcgame .rg-s.on{outline:2.5px solid var(--rg-acc);outline-offset:2px;box-shadow:0 0 0 1px var(--rg-card),0 0 8px var(--rg-acc)}
-@media(max-width:900px){#rcgame .rg-grid{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){#rcgame .rg-win{animation:none}}
+#resistor .rg-pick h3{margin:0 0 4px;font-size:18px}
+#resistor .rg-pick h3{color:var(--rg-ink)}
+#resistor .rg-pick .hint{margin:0 0 12px;font-size:13px;color:var(--rg-mut)}
+#resistor .rg-band{padding:9px 0;border-top:1px dashed var(--rg-line)}
+#resistor .rg-band:first-of-type{border-top:0}
+#resistor .rg-bl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--rg-mut);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+#resistor .rg-band.wrong .rg-bl{color:#d63030}
+#resistor .rg-band.wrong .rg-bl::after{content:"check this band";text-transform:none;letter-spacing:0;font-weight:600}
+#resistor .rg-sw{display:flex;flex-wrap:wrap;gap:5px}
+#resistor .rg-s{min-width:38px;height:30px;padding:0 6px;border:1px solid rgba(0,0,0,.4);border-radius:6px;font:700 11px ui-monospace,Menlo,Consolas,monospace;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 1px rgba(0,0,0,.25)}
+#resistor .rg-s:hover{filter:brightness(1.12)}
+#resistor .rg-s:focus-visible{outline:2.5px solid var(--rg-acc);outline-offset:2px}
+#resistor .rg-s.on{outline:2.5px solid var(--rg-acc);outline-offset:2px;box-shadow:0 0 0 1px var(--rg-card),0 0 8px var(--rg-acc)}
+@media(max-width:900px){#resistor .rg-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#resistor .rg-win{animation:none}}
 
 /* floating solution window */
 #rgSol{position:fixed;z-index:9999;right:24px;bottom:24px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--rg-card);color:var(--rg-ink);border:1px solid var(--rg-line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:none}
@@ -149,7 +149,7 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 @media(max-width:600px){#rgSol{right:12px;left:12px;width:auto;bottom:12px}}
 </style>
 
-<section id="rcgame" aria-labelledby="rgTitle"><div class="wrap" style="max-width:1280px">
+<section id="resistor" aria-labelledby="rgTitle"><div class="wrap" style="max-width:1280px">
  <div class="rg-head"><div class="eyebrow">Game</div><h2 id="rgTitle">Resistor Color Code Game</h2>
  <p class="sub">A value is given. Build that resistor by picking the right color for every band. Match it to win. If you get stuck, open the solution, but a round where you looked at the solution is not a win.</p></div>
  <div class="rg-grid">
@@ -288,7 +288,7 @@ function check(){
   if(G.revealed){drawPick();msg('<b>Correct</b> ('+fmt(v)+' ±'+tolU+'%), but you looked at the solution, so this round is <b>not a win</b>. Press <b>New random resistor</b> to try again.','warn');return}
   G.wins++;G.streak++;if(G.streak>G.best)G.best=G.streak;save();stats();drawPick();
   msg('<b>Success!</b> You built '+fmt(v)+' ±'+tolU+'% in '+G.tries+(G.tries===1?' try':' tries')+'. Press <b>New random resistor</b> for the next one.','ok');
-  var c=document.querySelector('#rcgame .rg-grid .rg-card');c.classList.remove('rg-win');void c.offsetWidth;c.classList.add('rg-win');
+  var c=document.querySelector('#resistor .rg-grid .rg-card');c.classList.remove('rg-win');void c.offsetWidth;c.classList.add('rg-win');
   return;
  }
  if(!G.revealed){G.streak=0;save()}
