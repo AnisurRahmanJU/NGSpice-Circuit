@@ -73,6 +73,284 @@ h1{font-size:clamp(30px,3.2vw,46px);line-height:1.12;margin:0 0 18px}.lead{font-
 <div class="band"><div class="wrap"><div><b>190</b><span>Ready examples</span></div><div><b>19</b><span>Learning topics</span></div><div><b>0</b><span>Installation needed</span></div><div><b>MIT</b><span>MIT license Terms</span></div></div></div>
 
 
+<!-- ============ RESISTOR COLOR CODE GAME (inline CSS + inline JS) ============ -->
+<style>
+#rcgame{padding:56px 0 60px;background:var(--bg);border-bottom:1px solid var(--line)}
+#rcgame .rg-head{text-align:center;max-width:760px;margin:0 auto 30px}
+#rcgame .rg-head h2{margin:6px 0 8px}
+#rcgame .rg-head .sub{margin:0 auto;color:var(--mut)}
+#rcgame .rg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;max-width:1140px;margin:0 auto;padding:0 22px;align-items:stretch}
+#rcgame .rg-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);min-width:0}
+#rcgame .rg-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:12px}
+#rcgame .rg-top label{font-size:13px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:8px}
+#rcgame select{padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;font-family:inherit}
+#rcgame .rg-stats{display:flex;gap:8px;flex-wrap:wrap}
+#rcgame .rg-stats span{font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:3px 11px;color:var(--mut)}
+#rcgame .rg-stats b{color:var(--accent)}
+#rcgame .rg-ask{text-align:center;margin:6px 0 4px;color:var(--mut);font-size:14px}
+#rcgame .rg-val{text-align:center;font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:-.01em}
+#rcgame .rg-val small{font-size:.5em;font-weight:700;color:var(--accent);margin-left:8px}
+#rcgame .rg-pv{display:block;width:100%;max-height:150px;margin:12px 0 6px}
+#rcgame .rg-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+#rcgame .rg-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer}
+#rcgame .rg-btn:hover{border-color:var(--accent)}
+#rcgame .rg-btn.p{background:#2f7fd1;border-color:#2f7fd1;color:#fff}
+#rcgame .rg-btn.p:hover{background:#3a8ce0}
+#rcgame .rg-btn.s{color:#b86e00}
+#rcgame .rg-btn:disabled{opacity:.5;cursor:default}
+#rcgame .rg-msg{margin-top:14px;min-height:48px;padding:11px 14px;border-radius:10px;font-size:14.5px;line-height:1.5;border:1px solid var(--line);color:var(--mut);background:var(--bg)}
+#rcgame .rg-msg.ok{color:#146c3a;background:rgba(31,157,85,.12);border-color:rgba(31,157,85,.5)}
+#rcgame .rg-msg.bad{color:#a32424;background:rgba(214,48,48,.10);border-color:rgba(214,48,48,.45)}
+#rcgame .rg-msg.warn{color:#8a5300;background:rgba(240,138,28,.13);border-color:rgba(240,138,28,.5)}
+:root[data-theme="dark"] #rcgame .rg-msg.ok{color:#6ee7a1}
+:root[data-theme="dark"] #rcgame .rg-msg.bad{color:#ff9b9b}
+:root[data-theme="dark"] #rcgame .rg-msg.warn{color:#ffc065}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #rcgame .rg-msg.ok{color:#6ee7a1}:root:not([data-theme="light"]) #rcgame .rg-msg.bad{color:#ff9b9b}:root:not([data-theme="light"]) #rcgame .rg-msg.warn{color:#ffc065}}
+#rcgame .rg-win{animation:rgwin .9s ease-out 1}
+@keyframes rgwin{0%{box-shadow:0 0 0 0 rgba(31,157,85,.7)}100%{box-shadow:0 0 0 22px rgba(31,157,85,0)}}
+#rcgame .rg-pick h3{margin:0 0 4px;font-size:18px}
+#rcgame .rg-pick .hint{margin:0 0 12px;font-size:13px;color:var(--mut)}
+#rcgame .rg-band{padding:9px 0;border-top:1px dashed var(--line)}
+#rcgame .rg-band:first-of-type{border-top:0}
+#rcgame .rg-bl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+#rcgame .rg-band.wrong .rg-bl{color:#d63030}
+#rcgame .rg-band.wrong .rg-bl::after{content:"check this band";text-transform:none;letter-spacing:0;font-weight:600}
+#rcgame .rg-sw{display:flex;flex-wrap:wrap;gap:5px}
+#rcgame .rg-s{min-width:38px;height:30px;padding:0 6px;border:1px solid rgba(0,0,0,.4);border-radius:6px;font:700 11px ui-monospace,Menlo,Consolas,monospace;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 1px rgba(0,0,0,.25)}
+#rcgame .rg-s:hover{filter:brightness(1.12)}
+#rcgame .rg-s:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+#rcgame .rg-s.on{outline:2.5px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 1px #fff,0 0 8px var(--accent)}
+@media(max-width:900px){#rcgame .rg-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#rcgame .rg-win{animation:none}}
+
+/* floating solution window */
+#rgSol{position:fixed;z-index:9999;right:24px;bottom:24px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--panel,#fff);color:var(--ink,#16202c);border:1px solid var(--line,#dde3ea);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:none}
+#rgSol.open{display:block}
+#rgSol .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#0f2236;color:#eaf1f8;border-radius:13px 13px 0 0;cursor:grab;user-select:none;touch-action:none;position:sticky;top:0}
+#rgSol .sh b{font-size:14px}
+#rgSol .sh button{background:transparent;border:0;color:#eaf1f8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+#rgSol .sb{padding:14px 16px 16px}
+#rgSol svg{display:block;width:100%;max-height:110px}
+#rgSol .big{text-align:center;font-size:26px;font-weight:800;margin:4px 0 8px}
+#rgSol .big small{font-size:.55em;color:var(--accent,#1565c0);margin-left:6px}
+#rgSol table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}
+#rgSol td{padding:5px 6px;border-top:1px solid var(--line,#dde3ea)}
+#rgSol td:first-child{color:var(--mut,#566475);font-weight:600}
+#rgSol i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.45);vertical-align:-2px;margin-right:6px}
+#rgSol .calc{font-size:13.5px;border-radius:8px;padding:9px 11px;background:var(--bg,#f5f7fa);border:1px solid var(--line,#dde3ea)}
+#rgSol .note{font-size:12.5px;color:#b86e00;margin:10px 0 0;font-weight:600}
+@media(max-width:600px){#rgSol{right:12px;left:12px;width:auto;bottom:12px}}
+</style>
+
+<section id="rcgame" aria-labelledby="rgTitle"><div class="wrap" style="max-width:1280px">
+ <div class="rg-head"><div class="eyebrow">Game</div><h2 id="rgTitle">Resistor Color Code Game</h2>
+ <p class="sub">A value is given. Build that resistor by picking the right color for every band. Match it to win. If you get stuck, open the solution, but a round where you looked at the solution is not a win.</p></div>
+ <div class="rg-grid">
+  <div class="rg-card">
+   <div class="rg-top">
+    <label>Bands <select id="rgNb" aria-label="Number of bands"><option value="3">3 bands</option><option value="4" selected>4 bands</option><option value="5">5 bands</option><option value="6">6 bands</option></select></label>
+    <div class="rg-stats"><span>Wins <b id="rgWins">0</b></span><span>Streak <b id="rgStreak">0</b></span><span>Best <b id="rgBest">0</b></span><span>Tries <b id="rgTries">0</b></span></div>
+   </div>
+   <div class="rg-ask">Build this resistor</div>
+   <div class="rg-val" id="rgVal" aria-live="polite">–</div>
+   <svg class="rg-pv" id="rgPv" viewBox="-34 -10 68 20" role="img" aria-label="Your resistor"></svg>
+   <div class="rg-row">
+    <button type="button" class="rg-btn p" id="rgCheck"><i class="fa-solid fa-check"></i> Check</button>
+    <button type="button" class="rg-btn" id="rgNew"><i class="fa-solid fa-dice"></i> New random resistor</button>
+    <button type="button" class="rg-btn s" id="rgSolBtn"><i class="fa-solid fa-lightbulb"></i> Solution</button>
+   </div>
+   <div class="rg-msg" id="rgMsg" role="status" aria-live="polite">Pick a color for each band, then press Check.</div>
+  </div>
+  <div class="rg-card rg-pick">
+   <h3>Choose the band colors</h3>
+   <p class="hint">Click a color box for each band. The resistor on the left follows your choice.</p>
+   <div id="rgPick"></div>
+  </div>
+ </div>
+</div></section>
+
+<div id="rgSol" role="dialog" aria-label="Resistor solution" aria-live="polite">
+ <div class="sh" id="rgSolHead"><b><i class="fa-solid fa-lightbulb"></i> Solution</b><button type="button" id="rgSolX" aria-label="Close solution">&times;</button></div>
+ <div class="sb" id="rgSolBody"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* color code tables: same values as simulator/resistor-color.js (index 0..9 digits, 10 gold, 11 silver) */
+var COL=[
+ {k:'Black',c:'#15171a',t:'#ffffff',tc:250},{k:'Brown',c:'#7a431d',t:'#ffffff',tol:1,tc:100},{k:'Red',c:'#d12f2f',t:'#ffffff',tol:2,tc:50},
+ {k:'Orange',c:'#f08a1c',t:'#201100',tc:15},{k:'Yellow',c:'#f2d21f',t:'#201a00',tc:25},{k:'Green',c:'#2e9d46',t:'#ffffff',tol:0.5,tc:20},
+ {k:'Blue',c:'#2f64d1',t:'#ffffff',tol:0.25,tc:10},{k:'Violet',c:'#8a45c8',t:'#ffffff',tol:0.1,tc:5},{k:'Grey',c:'#8a8f96',t:'#ffffff',tol:0.05,tc:1},
+ {k:'White',c:'#f4f4f4',t:'#222222'},{k:'Gold',c:'#d4af37',t:'#2a2000',tol:5},{k:'Silver',c:'#c4c8ce',t:'#222222',tol:10}
+];
+var MULLAB=['×1','×10','×100','×1k','×10k','×100k','×1M','×10M','×100M','×1G','×0.1','×0.01'];
+var GEO={3:{x:[-8.5,-4,0.5],w:2.4},4:{x:[-8.5,-4,0.5,7.5],w:2.4},5:{x:[-10,-6.4,-2.8,0.8,7.8],w:2.2},6:{x:[-10.4,-7.4,-4.4,-1.4,4.6,7.8],w:2}};
+var E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+var E24=[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
+var TOL4=[5,5,5,10,10,1,2],TOL5=[1,1,2,0.5,0.25,0.1,5];
+
+var $=function(i){return document.getElementById(i)};
+var pw=function(e){return Math.pow(10,e)};
+var clean=function(x){return +x.toPrecision(6)};
+var value=function(dg,me){return clean(dg.reduce(function(a,d){return a*10+d},0)*pw(me))};
+var mulExp=function(i){return i<=9?i:(i===10?-1:-2)};
+var mulIdx=function(e){return e>=0?e:(e===-1?10:11)};
+var colOfTol=function(t){for(var i=0;i<COL.length;i++)if(COL[i].tol===t)return i;return -1};
+var colOfTc=function(t){for(var i=0;i<COL.length;i++)if(COL[i].tc===t)return i;return -1};
+function fmt(v){var U=[[1e9,'GΩ'],[1e6,'MΩ'],[1e3,'kΩ'],[1,'Ω']];for(var i=0;i<U.length;i++)if(v>=U[i][0]*(1-1e-9))return +(v/U[i][0]).toPrecision(4)+' '+U[i][1];return +v.toPrecision(3)+' Ω'}
+var rand=function(a){return a[Math.floor(Math.random()*a.length)]};
+
+/* roles of the bands for nb = 3..6 */
+function roles(nb){var r=nb>=5?['d1','d2','d3']:['d1','d2'];r.push('mul');if(nb>=4)r.push('tol');if(nb===6)r.push('tc');return r}
+var RLAB={d1:'1st band · digit',d2:'2nd band · digit',d3:'3rd band · digit',mul:'Multiplier',tol:'Tolerance',tc:'Temperature coefficient (ppm/K)'};
+function allowed(role,i){return role[0]==='d'?i<=9:role==='mul'?true:role==='tol'?COL[i].tol!==undefined:COL[i].tc!==undefined}
+function lab(role,i){return role[0]==='d'?String(i):role==='mul'?MULLAB[i]:role==='tol'?'±'+COL[i].tol+'%':String(COL[i].tc)}
+
+/* state */
+var G={nb:4,T:null,P:{},revealed:false,done:false,wrong:{},tries:0,wins:0,streak:0,best:0,solved:false};
+try{var sv=JSON.parse(localStorage.getItem('rcgame')||'{}');G.wins=+sv.w||0;G.streak=+sv.s||0;G.best=+sv.b||0}catch(e){}
+function save(){try{localStorage.setItem('rcgame',JSON.stringify({w:G.wins,s:G.streak,b:G.best}))}catch(e){}}
+
+/* a random target: digits, multiplier index (as colour index), tolerance, tcr */
+function newTarget(nb){
+ var three=nb>=5,base=rand(three?E24:E12),dg,me;
+ if(three){dg=[Math.floor(base/10),base%10,0];me=Math.floor(Math.random()*7)-1}      /* 100 .. 910 x 0.1 ... x1M */
+ else{dg=[Math.floor(base/10),base%10];me=Math.floor(Math.random()*7)}                /* x1 ... x1M */
+ var tol=nb===3?20:(nb===4?rand(TOL4):rand(TOL5));
+ var T={nb:nb,dg:dg,me:me,tol:tol,tc:rand([250,100,50,15,25,20,10,5,1])};
+ T.val=value(dg,me);return T;
+}
+function roleIdx(T,role){
+ if(role[0]==='d')return T.dg[+role[1]-1];
+ if(role==='mul')return mulIdx(T.me);
+ if(role==='tol')return colOfTol(T.tol);
+ return colOfTc(T.tc);
+}
+
+/* drawing */
+function resistorSvg(ids,nb,withLead){
+ var g=GEO[nb],rs=roles(nb),b='';
+ g.x.forEach(function(x,i){var ci=ids[i];b+='<rect x="'+x+'" y="-4.6" width="'+g.w+'" height="9.2" fill="'+(ci==null?'none':COL[ci].c)+'"'+(ci==null?' stroke="rgba(0,0,0,.35)" stroke-width=".35" stroke-dasharray="1 .8"':'')+'/>'});
+ return '<path d="M-33 0H-16M16 0H33" stroke="#9aa0a8" stroke-width="1.5" stroke-linecap="round" fill="none"/>'+
+  '<rect x="-13" y="-4.6" width="26" height="9.2" rx="1" fill="#d9bb86" stroke="rgba(0,0,0,.45)" stroke-width=".7"/>'+
+  '<rect x="-18.5" y="-6.5" width="7" height="13" rx="3.2" fill="#d9bb86" stroke="rgba(0,0,0,.5)" stroke-width=".8"/>'+
+  '<rect x="11.5" y="-6.5" width="7" height="13" rx="3.2" fill="#d9bb86" stroke="rgba(0,0,0,.5)" stroke-width=".8"/>'+
+  b+'<rect x="-13" y="-4.6" width="26" height="4.2" rx="1" fill="#fff" opacity=".2"/>';
+}
+function drawPv(){
+ var rs=roles(G.nb),ids=rs.map(function(r){return G.P[r]==null?null:G.P[r]});
+ $('rgPv').innerHTML=resistorSvg(ids,G.nb);
+}
+function drawPick(){
+ var h='';
+ roles(G.nb).forEach(function(r){
+  h+='<div class="rg-band'+(G.wrong[r]?' wrong':'')+'" data-role="'+r+'"><div class="rg-bl"><span>'+RLAB[r]+'</span></div><div class="rg-sw">';
+  COL.forEach(function(c,i){
+   if(!allowed(r,i))return;
+   var on=G.P[r]===i;
+   h+='<button type="button" class="rg-s'+(on?' on':'')+'" data-r="'+r+'" data-i="'+i+'" style="background:'+c.c+';color:'+c.t+'" title="'+c.k+': '+lab(r,i)+'" aria-label="'+c.k+' ('+lab(r,i)+')" aria-pressed="'+on+'">'+lab(r,i)+'</button>';
+  });
+  h+='</div></div>';
+ });
+ $('rgPick').innerHTML=h;
+}
+function stats(){$('rgWins').textContent=G.wins;$('rgStreak').textContent=G.streak;$('rgBest').textContent=G.best;$('rgTries').textContent=G.tries}
+function msg(t,cls){var m=$('rgMsg');m.className='rg-msg'+(cls?' '+cls:'');m.innerHTML=t}
+
+function newRound(){
+ G.nb=+$('rgNb').value;G.T=newTarget(G.nb);G.P={};G.revealed=false;G.done=false;G.wrong={};G.tries=0;
+ $('rgVal').innerHTML=fmt(G.T.val)+(G.nb===3?'<small>±20%</small>':'<small>±'+G.T.tol+'%</small>')+(G.nb===6?'<small>'+G.T.tc+' ppm/K</small>':'');
+ closeSol();drawPick();drawPv();stats();
+ $('rgCheck').disabled=false;$('rgSolBtn').disabled=false;
+ msg('Pick a color for each band, then press Check.');
+}
+
+function check(){
+ if(G.done)return;
+ var rs=roles(G.nb),miss=rs.filter(function(r){return G.P[r]==null});
+ if(miss.length){msg('Choose a color for every band first. Missing: '+miss.map(function(r){return RLAB[r].split(' · ')[0].toLowerCase()}).join(', ')+'.','warn');return}
+ G.tries++;
+ var dg=G.nb>=5?[G.P.d1,G.P.d2,G.P.d3]:[G.P.d1,G.P.d2],me=mulExp(G.P.mul);
+ var v=value(dg,me),tolU=G.nb===3?20:COL[G.P.tol].tol,tcU=G.nb===6?COL[G.P.tc].tc:null;
+ var okV=Math.abs(v-G.T.val)<=1e-9*G.T.val&&v>0,okT=tolU===G.T.tol,okC=G.nb!==6||tcU===G.T.tc;
+ G.wrong={};
+ if(okV&&okT&&okC){
+  G.done=true;stats();
+  $('rgCheck').disabled=true;
+  if(G.revealed){drawPick();msg('<b>Correct</b> ('+fmt(v)+' ±'+tolU+'%), but you looked at the solution, so this round is <b>not a win</b>. Press <b>New random resistor</b> to try again.','warn');return}
+  G.wins++;G.streak++;if(G.streak>G.best)G.best=G.streak;save();stats();drawPick();
+  msg('<b>Success!</b> You built '+fmt(v)+' ±'+tolU+'% in '+G.tries+(G.tries===1?' try':' tries')+'. Press <b>New random resistor</b> for the next one.','ok');
+  var c=document.querySelector('#rcgame .rg-grid .rg-card');c.classList.remove('rg-win');void c.offsetWidth;c.classList.add('rg-win');
+  return;
+ }
+ if(!G.revealed){G.streak=0;save()}
+ /* mark the bands that differ from the target */
+ roles(G.nb).forEach(function(r){var good=roleIdx(G.T,r);
+  if(r[0]==='d'||r==='mul'){if(!okV&&G.P[r]!==good)G.wrong[r]=true}
+  else if(r==='tol'){if(!okT)G.wrong[r]=true}
+  else if(r==='tc'){if(!okC)G.wrong[r]=true}
+ });
+ stats();drawPick();
+ msg('<b>Not yet.</b> Your resistor reads '+fmt(v)+(G.nb===3?' ±20%':' ±'+tolU+'%')+(tcU?' '+tcU+' ppm/K':'')+'. The bands that differ from the target are marked. Try again.','bad');
+}
+
+/* ---------- floating solution window ---------- */
+var sol=$('rgSol');
+function solutionHtml(){
+ var T=G.T,rs=roles(G.nb),ids=rs.map(function(r){return roleIdx(T,r)});
+ var rows='',names={d1:'1st digit',d2:'2nd digit',d3:'3rd digit',mul:'Multiplier',tol:'Tolerance',tc:'Temp. coeff.'};
+ rs.forEach(function(r,i){var c=COL[ids[i]];rows+='<tr><td>'+names[r]+'</td><td><i style="background:'+c.c+'"></i><b>'+c.k+'</b></td><td>'+lab(r,ids[i])+'</td></tr>'});
+ var digs=T.dg.join(''),mulTxt=MULLAB[mulIdx(T.me)];
+ var calc='<b>'+digs+'</b> '+mulTxt+' = <b>'+fmt(T.val)+'</b>'+(G.nb===3?', no tolerance band means ±20%':', tolerance ±'+T.tol+'%')+'.';
+ return '<svg viewBox="-34 -10 68 20" aria-hidden="true">'+resistorSvg(ids,G.nb)+'</svg>'+
+  '<div class="big">'+fmt(T.val)+'<small>'+(G.nb===3?'±20%':'±'+T.tol+'%')+'</small></div>'+
+  '<table>'+rows+'</table><div class="calc">Read the digits '+(G.nb>=5?'(3 bands)':'(2 bands)')+' then the multiplier: '+calc+'</div>'+
+  (G.done&&!G.revealed?'':'<p class="note">Viewing the solution means this round cannot be a win.</p>');
+}
+function openSol(){
+ if(!G.T)return;
+ if(!G.done)G.revealed=true;
+ $('rgSolBody').innerHTML=solutionHtml();sol.classList.add('open');
+ if(!G.done)msg('Solution opened. You can still finish this round, but it will <b>not count as a win</b>.','warn');
+}
+function closeSol(){sol.classList.remove('open')}
+/* drag the window by its header */
+(function(){
+ var head=$('rgSolHead'),dx=0,dy=0,drag=false;
+ head.addEventListener('pointerdown',function(e){
+  if(e.target.closest('button'))return;
+  var r=sol.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;drag=true;
+  sol.style.left=r.left+'px';sol.style.top=r.top+'px';sol.style.right='auto';sol.style.bottom='auto';
+  head.setPointerCapture(e.pointerId);head.style.cursor='grabbing';
+ });
+ head.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var x=Math.max(0,Math.min(window.innerWidth-sol.offsetWidth,e.clientX-dx)),y=Math.max(0,Math.min(window.innerHeight-60,e.clientY-dy));
+  sol.style.left=x+'px';sol.style.top=y+'px';
+ });
+ var end=function(){drag=false;head.style.cursor='grab'};
+ head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
+})();
+
+/* events */
+$('rgPick').addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('.rg-s');if(!b||G.done)return;
+ G.P[b.getAttribute('data-r')]=+b.getAttribute('data-i');
+ G.wrong={};drawPick();drawPv();
+});
+$('rgCheck').addEventListener('click',check);
+$('rgNew').addEventListener('click',newRound);
+$('rgNb').addEventListener('change',newRound);
+$('rgSolBtn').addEventListener('click',openSol);
+$('rgSolX').addEventListener('click',closeSol);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSol()});
+
+newRound();
+})();
+</script>
+<!-- ============ /RESISTOR COLOR CODE GAME ============ -->
+
 <!-- ============ LIVE EXAMPLES · DMM · VIRTUSCOPE GRAPHS (inline CSS + inline JS) ============ -->
 <style>
 #examples{--xs-bg:#fff;--xs-ex:#efe9fb;--xs-exb:#d3c6f1;--xs-exh:#4b2fa3;--xs-lnk:#5a38d6;--xs-lnkh:#35199e;--xs-sel:rgba(124,77,255,.16);--xs-board:#c9cd7a;--xs-hole:#a9ae52;--xs-grid:#c3d0de;--xs-mut:#566475;
