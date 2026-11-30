@@ -20,7 +20,8 @@
    one step anticlockwise / clockwise.  The Inspector has the same choice as a drop-down.
 
    Body layout = UNI-T UT33C+ (red holster, black face, LCD on top, orange HOLD + blue LIGHT buttons, round dial, 3 jacks 10A / COM / VΩ mA). Click the blue light button: the LCD lights up (click again: off). The reading (live-effects.js) is shown on the LCD with 7-segment digits (seg7.js) in 3 3/4 digits (3999 counts), digit style copied from the UT33C+ photo (seg7.js) with auto-range, REAL-LIFE limits: V= OL above 600 V, V~ OL above 600 V, ohm OL above 4 Mohm, A OL above 10 A and SHORT at 100 A
-   (the meter burns at 100 A).  DMM.setRange('ext') switches to the extended simulator ranges (nA..kA, uV..MV, mohm..Mohm).  The part burns / short-circuits at 100 A (DMM.maxA()) (live-effects.js). */
+   (the meter burns at 100 A).  GHOST DIGITS: like the Ammeter / Voltmeter, every digit cell shows a faint "8." behind the lit segments (the unlit LCD segments), the
+   first cell only the minus bar; OL and SHORT are lit on top of the ghosts.  The LCD is blank (no ghosts) only when the dial is OFF.  DMM.setRange('ext') switches to the extended simulator ranges (nA..kA, uV..MV, mohm..Mohm).  The part burns / short-circuits at 100 A (DMM.maxA()) (live-effects.js). */
 (function () {
   'use strict';
   if (typeof SYMS === 'undefined' || typeof S === 'undefined') return;     /* ngspice.js not loaded */
@@ -169,6 +170,9 @@
     return `M${-(w0 - rT)} ${y0}H${w0 - rT}Q${w0} ${y0} ${w0} ${y0 + rT}V${ym - h}C${w0} ${ym - k1} ${wm} ${ym - k2} ${wm} ${ym}C${wm} ${ym + k2} ${w0} ${ym + k1} ${w0} ${ym + h}V${y1 - rB}Q${w0} ${y1} ${w0 - rB} ${y1}H${-(w0 - rB)}Q${-w0} ${y1} ${-w0} ${y1 - rB}V${ym + h}C${-w0} ${ym + k1} ${-wm} ${ym + k2} ${-wm} ${ym}C${-wm} ${ym - k2} ${-w0} ${ym - k1} ${-w0} ${ym - h}V${y0 + rT}Q${-w0} ${y0} ${-(w0 - rT)} ${y0}Z`;
   }
 
+  /* faint "ghost" colour of the unlit LCD segments (same idea as the Ammeter / Voltmeter, rgba(30,36,28,.15)): darker + a bit stronger when the backlight is on */
+  const GHOST = 'rgba(30,36,28,.15)', GHOST_LIT = 'rgba(14,26,8,.19)';
+
   function drawDMM(p) {
     const mode = modeOf(p), I = INFO[mode], f = (window.FX && p && p.id) ? FX.get(p) : { t: '' }, off = mode === 'off';
     const held = !!(p && p.hd && !off);                                        /* HOLD: the reading is frozen (p.hv / p.hu) */
@@ -190,8 +194,8 @@
     g += '<rect x="-31" y="-64" width="62" height="33" rx="3" fill="#06080a" stroke="#000" stroke-width="1"/>';
     g += `<rect x="-29" y="-62" width="58" height="29" rx="2" fill="${lit ? 'url(#dmm-lcdlit)' : (lcdOn ? '#bcc4ae' : '#aeb7a2')}" stroke="${lit ? '#e8ffb8' : '#0b0d10'}" stroke-width=".8"/>`;
     g += `<rect x="-29" y="-62" width="58" height="9" rx="2" fill="#ffffff" opacity="${lit ? '.22' : '.10'}"/>`;
-    /* 7-segment digits (seg7.js); unlit segments are ghosted like a real LCD */
-    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -27, y: -52, w: 55, h: 18, n: 5, bold: 0.11, slant: 5, dw: 0.76, gap: 0.12, on: lit ? '#0c1608' : '#15181a', off: 'none' }))
+    /* 7-segment digits (seg7.js); the unlit segments are drawn as faint ghost digits (8.8.8.8) behind the reading, also behind OL / SHORT; blank only when OFF */
+    g += window.SEG7 ? ((h) => (held ? h.replace(/ data-fx="[^"]*"/g, '') : h))(SEG7.holder(p, off ? '' : shown.t, { x: -27, y: -52, w: 55, h: 18, n: 5, bold: 0.11, slant: 5, dw: 0.76, gap: 0.12, sign: 1, on: lit ? '#0c1608' : '#15181a', off: off ? 'none' : (lit ? GHOST_LIT : GHOST) }))
       : `<text${held ? '' : fx(p, 'txt')} x="15" y="-39" text-anchor="end" font-size="13" font-weight="700" fill="${lit ? '#0c1608' : ink}" ${mono}>${esc(off ? '' : shown.t)}</text>`;
     g += `<text${held ? '' : fx(p, 'dmmu')} x="28.5" y="-56.6" text-anchor="end" font-size="5" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
     if (!off) {
