@@ -408,7 +408,7 @@ newRound();
  <div class="xs-mid">
   <h3>Realistic Measurement Tools</h3>
   <p style="text-align:justify;"class="t">Interactive meters in a lab-style environment: touch the probes to a part and read voltage, current or resistance just as you would on a real lab. Click on Multimeter and visit its circuits. Enjoy with realistic circuits.</p>
-  <div class="xs-board"><svg id="xsDmm" viewBox="-62 -86 124 190" role="img" aria-label="Digital multimeter measuring a resistor"></svg></div>
+  <div class="xs-board"><svg id="xsDmm" viewBox="-62 -86 124 200" role="img" aria-label="Digital multimeter measuring a resistor, a battery voltage or a current"></svg></div>
   <div class="xs-cap" id="xsCap" aria-live="polite"></div>
  </div>
  <!-- column 3: VirtuScope-style graphs -->
@@ -861,19 +861,72 @@ function drawDmm(){
  lcd();
  var p={id:'xs',dm:S.dmm.mode,lt:S.dmm.lit,hd:S.dmm.hd,hv:S.dmm.hv,hu:S.dmm.hu};
  var g=document.getElementById('xsMeter');
- if(!g){dmmSvg.innerHTML=DEFS+RESISTOR+'<g id="xsMeter"></g>';g=document.getElementById('xsMeter')}
+ if(!g){dmmSvg.innerHTML=DEFS+'<g id="xsScene">'+RESISTOR+'</g><g id="xsMeter"></g>';g=document.getElementById('xsMeter')}
  g.innerHTML=DMMAPI.draw(p);
 }
-var nextAt=0,showT=0;
-function newResistor(){ /* bands change now, the DMM shows the matching reading a moment later */
- var r=pickResistor();clearTimeout(showT);
- S.dmm.mode='oh';S.dmm.hd=false;S.dmm.val=Infinity;drawDmm();      /* probes just moved: OL */
- showT=setTimeout(function(){S.dmm.val=r.nom*(1+(Math.random()-.5)*.02);S.dmm.hd=false;drawDmm();updCap()},900);
+var nextAt=0,showT=0,SC=['oh','dv','da'],scI=-1,BAT={v:9,r:1000};
+/* simulator-style parts: gray lead with a light core, copper-capped battery, beige colour-band resistor */
+function lead(d){return '<path d="'+d+'" fill="none" stroke="#7a7f88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#e3e8f0" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>'}
+var BDEFS='<defs><linearGradient id="xsBk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3138"/><stop offset="1" stop-color="#121418"/></linearGradient><linearGradient id="xsBc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba74f"/><stop offset="1" stop-color="#b57d37"/></linearGradient><clipPath id="xsBclip"><rect x="-15" y="-7" width="30" height="14" rx="3.2"/></clipPath></defs>';
+var RDEFS=RESISTOR.match(/<defs>[\s\S]*?<\/defs>/)[0];
+/* battery drawn around (0,0): dark body with the voltage on the left, copper + cap and nub on the right (red probe = +) */
+function batteryPart(volts){
+ var t=volts+'V',fs=t.length>3?6.4:7.6;
+ return '<g clip-path="url(#xsBclip)"><rect x="-15" y="-7" width="30" height="14" fill="url(#xsBk)"/><rect x="4" y="-7" width="11" height="14" fill="url(#xsBc)"/><rect x="-12" y="-5.6" width="14" height="1.1" rx=".55" fill="#8c9199" opacity=".75"/></g>'+
+  '<rect x="-15" y="-7" width="30" height="14" rx="3.2" fill="none" stroke="#000" stroke-width="1.1"/>'+
+  '<rect x="15" y="-2.6" width="2.8" height="5.2" rx=".9" fill="#e8b94f" stroke="#6b4a1a" stroke-width=".6"/>'+
+  '<text x="-5.5" y="'+(fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#fff" font-family="system-ui,Arial,sans-serif">'+t+'</text>'+
+  '<text x="9.5" y="3.1" text-anchor="middle" font-size="8.4" font-weight="800" fill="#3a2506" font-family="system-ui,Arial,sans-serif">+</text>';
+}
+/* 1 kohm resistor (brown, black, red, gold) drawn around (0,91) like the simulator part */
+function resistorPart(){
+ var c=['#8b4513','#111111','#d62828','#d4a017'],x=[-7.9,-3.7,.4,6.9];
+ return '<rect x="-12" y="86.65" width="24" height="8.7" rx=".8" fill="url(#xsRb)"/>'+
+  x.map(function(q,i){return '<rect x="'+q+'" y="86.65" width="2.3" height="8.7" fill="'+c[i]+'"/>'}).join('')+
+  '<rect x="-12" y="86.65" width="24" height="8.7" rx=".8" fill="none" stroke="#6b6256" stroke-width=".35" opacity=".45"/>'+
+  '<path d="M-11 87.6H11" stroke="#fff" stroke-width=".7" opacity=".35" stroke-linecap="round"/>'+
+  '<rect x="-17" y="85" width="6.8" height="12" rx="3.2" fill="url(#xsRc)" stroke="#6b6256" stroke-width=".9" stroke-opacity=".85"/>'+
+  '<rect x="10.2" y="85" width="6.8" height="12" rx="3.2" fill="url(#xsRc)" stroke="#6b6256" stroke-width=".9" stroke-opacity=".85"/>';
+}
+/* voltage: DMM probes straight across the battery (red on +, black on -) */
+function sceneVolt(v){
+ return BDEFS+lead('M-26 91H-15')+lead('M16 91H26')+'<g transform="translate(0 91)">'+batteryPart(v)+'</g>';
+}
+/* current: battery + 1 kohm resistor + DMM in one series loop */
+function sceneAmp(v){
+ var by=102,bs=.85,bx=-30,rx=9,rs=.8;
+ return BDEFS+RDEFS+
+  lead('M-20 90V92.5H-52V'+by+'H'+(bx-15*bs))+
+  lead('M'+(bx+15*bs)+' '+by+'H'+(rx-17*rs))+
+  lead('M'+(rx+17*rs)+' '+by+'H30V92.5H20V90')+
+  '<g transform="translate('+bx+' '+by+') scale('+bs+')">'+batteryPart(v)+'</g>'+
+  '<g transform="translate('+rx+' '+by+') scale('+rs+') translate(0 -91)">'+resistorPart()+'</g>'+
+  '<text x="'+rx+'" y="112" text-anchor="middle" font-size="4.4" font-weight="700" fill="#c9d4df" font-family="system-ui,Arial,sans-serif">1 k&Omega;</text>';
+}
+function setScene(html){var g=document.getElementById('xsScene');if(g)g.innerHTML=html}
+function nextScene(){ /* resistance -> voltage -> current -> ... */
+ scI=(scI+1)%SC.length;var sc=SC[scI];clearTimeout(showT);S.dmm.hd=false;
+ if(sc==='oh'){
+  setScene(RESISTOR);var r=pickResistor();S.dmm.mode='oh';S.dmm.val=Infinity;drawDmm();      /* probes just moved: OL */
+  showT=setTimeout(function(){S.dmm.val=r.nom*(1+(Math.random()-.5)*.02);S.dmm.hd=false;drawDmm();updCap()},900);
+ }else if(sc==='dv'){
+  var v=[1.5,3,4.5,9,12][Math.floor(Math.random()*5)];BAT.v=v;
+  setScene(sceneVolt(v));S.dmm.mode='dv';S.dmm.val=0;drawDmm();
+  showT=setTimeout(function(){S.dmm.val=v*(1.03+Math.random()*.03);S.dmm.hd=false;drawDmm();updCap()},900);
+ }else{
+  var v2=[3,5,9,12][Math.floor(Math.random()*4)];BAT.v=v2;BAT.r=1000*(1+(Math.random()-.5)*.02);
+  setScene(sceneAmp(v2));S.dmm.mode='da';S.dmm.val=0;drawDmm();
+  showT=setTimeout(function(){S.dmm.val=v2*1.02/BAT.r;S.dmm.hd=false;drawDmm();updCap()},900);
+ }
  nextAt=Date.now()+10000;updCap();
 }
+function newResistor(){nextScene()}
 function updCap(){
- var left=Math.max(0,Math.ceil((nextAt-Date.now())/1000));
- capEl.innerHTML='<b>Resistor: '+fmtR(R.nom)+' &plusmn;'+R.tolPct+'%</b> &middot; '+R.names.join(' &middot; ')+'<br>DMM in resistance mode &middot; next resistor in '+left+'s';
+ var left=Math.max(0,Math.ceil((nextAt-Date.now())/1000)),sc=SC[Math.max(0,scI)],h;
+ if(sc==='oh')h='<b>Resistor: '+fmtR(R.nom)+' &plusmn;'+R.tolPct+'%</b> &middot; '+R.names.join(' &middot; ')+'<br>DMM in resistance mode (&Omega;)';
+ else if(sc==='dv')h='<b>Battery: '+BAT.v+' V</b> &middot; red probe on +, black probe on &minus;<br>DMM in DC voltage mode (V=), connected in parallel';
+ else h='<b>Battery '+BAT.v+' V + 1 k&Omega; resistor</b> &middot; I = V / R<br>DMM in DC current mode (A=), connected in series';
+ capEl.innerHTML=h+' &middot; next in '+left+'s';
 }
 function tickDmm(){ /* the last digit breathes a little, like a real meter */
  if(S.dmm.hd||S.dmm.mode==='off')return;
@@ -962,12 +1015,12 @@ listEl.addEventListener('click',function(ev){
  var e=cur[+a.dataset.i];if(!e)return;
  if(openSim(e,a.href))ev.preventDefault();
 });
-/* click on the DMM or its background: open a random circuit from topic 18 (Measurement tools in circuits, examples 173-177) (HOLD and light buttons keep their own job) */
+/* click on the DMM or its background: open the matching measurement example (173 voltage, 174 current, 175 resistance) (HOLD and light buttons keep their own job) */
 var boardEl=dmmSvg.parentNode;
-boardEl.style.cursor='pointer';boardEl.title='Open Measurement tools in the simulator';
+boardEl.style.cursor='pointer';boardEl.title='Open this measurement in the simulator';
 boardEl.addEventListener('click',function(ev){
  if(ev.target.closest&&ev.target.closest('[data-role]'))return;
- var pool=EX.filter(function(x){return x[0]===17&&x[1]>=173&&x[1]<=177});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
+ var want={oh:175,dv:173,da:174}[SC[Math.max(0,scI)]],pool=EX.filter(function(x){return x[0]===17&&x[1]===want});var e=pool[Math.floor(Math.random()*pool.length)];openSim(e,href(e));
 });
 listEl.addEventListener('mouseleave',function(){hover=false;resumeAt=Date.now()+4000});
 listEl.addEventListener('focusout',function(){hover=false;resumeAt=Date.now()+4000});
