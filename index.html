@@ -926,7 +926,7 @@ function updCap(){
  if(sc==='oh')h='<b>Resistor: '+fmtR(R.nom)+' &plusmn;'+R.tolPct+'%</b> &middot; '+R.names.join(' &middot; ')+'<br>DMM in resistance mode (&Omega;)';
  else if(sc==='dv')h='<b>Battery: '+BAT.v+' V</b> &middot; red probe on +, black probe on &minus;<br>DMM in DC voltage mode (V=), connected in parallel';
  else h='<b>Battery '+BAT.v+' V + 1 k&Omega; resistor</b> &middot; I = V / R<br>DMM in DC current mode (A=), connected in series';
- capEl.innerHTML=h+' &middot; next in '+left+'s';
+ var nx=['Volt (battery)','Amps (battery + 1 k&Omega;)','Ohm (resistor)'][Math.max(0,scI)];capEl.innerHTML=h+'<br>Next: '+nx+' in '+left+'s';
 }
 function tickDmm(){ /* the last digit breathes a little, like a real meter */
  if(S.dmm.hd||S.dmm.mode==='off')return;
@@ -985,7 +985,7 @@ var tmShuffle=0,tmDmm=0,tmRes=0;
 function loop(){
  clearInterval(tmShuffle);clearInterval(tmDmm);
  tmShuffle=setInterval(function(){if(!visible||hover||document.hidden||Date.now()<resumeAt)return;swapList()},9000);
- tmDmm=setInterval(function(){if(!visible||document.hidden)return;tickDmm();updCap()},450);clearInterval(tmRes);tmRes=setInterval(function(){if(visible&&!document.hidden)newResistor()},10000);
+ tmDmm=setInterval(function(){if(!visible||document.hidden)return;if(Date.now()>=nextAt){nextScene();return}tickDmm();updCap()},450);clearInterval(tmRes);
 }
 listEl.addEventListener('mouseover',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
 listEl.addEventListener('focusin',function(ev){var a=ev.target.closest('a');if(!a)return;hover=true;selI=+a.dataset.i;mark();show(cur[selI])});
