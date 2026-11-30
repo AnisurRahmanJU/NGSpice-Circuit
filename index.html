@@ -539,9 +539,9 @@ var DMMAPI=(function(){
   /* mode of a part: the model field (kept by Duplicate / Undo) first, then the element name (netlist typed by hand) */
   const modeOf = (p) => (p && INFO[p.dm] ? p.dm : modeOfName(p && p.n)) || 'dv';
   const REAL = {
-    V:  [[0.4, 1e-3, 1, 'mV'], [4, 1, 3, 'V'], [40, 1, 2, 'V'], [400, 1, 1, 'V'], [600, 1, 0, 'V']],
-    VA: [[400, 1, 1, 'V'], [600, 1, 0, 'V']],
-    R:  [[400, 1, 1, 'Ω'], [4e3, 1e3, 3, 'kΩ'], [40e3, 1e3, 2, 'kΩ'], [400e3, 1e3, 1, 'kΩ'], [4e6, 1e6, 3, 'MΩ']],
+    V:  [[0.4, 1e-3, 1, 'mV'], [4, 1, 3, 'V'], [40, 1, 2, 'V'], [400, 1, 1, 'V'], [1000, 1, 0, 'V']],
+    VA: [[400, 1, 1, 'V'], [1000, 1, 0, 'V']],
+    R:  [[400, 1, 1, 'Ω'], [4e3, 1e3, 3, 'kΩ'], [40e3, 1e3, 2, 'kΩ'], [400e3, 1e3, 1, 'kΩ'], [4e6, 1e6, 3, 'MΩ'], [40e6, 1e6, 2, 'MΩ']],
     A:  [[400e-6, 1e-6, 1, 'µA'], [4e-3, 1e-3, 3, 'mA'], [40e-3, 1e-3, 2, 'mA'], [400e-3, 1e-3, 1, 'mA'], [10, 1, 2, 'A']]
   };
   const SHORT_A = 100;                                                         /* real DMM: 100 A through the meter = short circuit */
