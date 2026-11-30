@@ -117,8 +117,8 @@
     RC.draw = function (p) {
       const svg = draw.apply(this, arguments);
       if (!p || p.t !== 'R' || typeof svg !== 'string') return svg;
-      const gloss = '<rect x="-13" y="-4.6" width="26" height="9.2" rx="1" fill="url(#rc-gloss)"';
-      const at = svg.indexOf(gloss); if (at < 0) return svg;                       /* unknown drawing: leave it alone */
+      const gloss = '<rect x="-13" y="-4.6" width="26" height="9.2" rx="1" fill="url(#rc-gloss)" opacity=".7"';   /* the LAST rect of the resistor (the body also has an earlier gloss) */
+      const at = svg.lastIndexOf(gloss); if (at < 0) return svg;                   /* unknown drawing: leave it alone */
       const old = /<rect x="[-\d.]+" y="-4\.6" width="2\.4" height="9\.2" fill="[^"]*"\/>/g;
       return svg.slice(0, at).replace(old, '') + bandRects(p) + svg.slice(at);
     };
