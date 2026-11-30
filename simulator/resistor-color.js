@@ -19,6 +19,9 @@
         multiplier      black x1 ... white x1G,  gold x0.1,  silver x0.01
         tolerance       brown ±1, red ±2, green ±0.5, blue ±0.25, violet ±0.1, grey ±0.05, gold ±5, silver ±10 %
 
+   MANUAL BANDS: the colours you click are stored on the part (p.dg digits, p.me multiplier) and are never re-normalized from the resistance, so 1st = black,
+   2nd = 5, MUL = x100 stays exactly that.  RANDOM TOLERANCE (checkbox + Roll): the resistance written to the netlist is nominal x (1 + rf x tol%) with a random
+   rf between -1 and +1, e.g. 1k +/-5 % -> 957 ... 1.05k; the Properties show nominal, actual and the deviation in %.
    The other direction works too: type a value in "Resistance" (4.7k, 220, 1meg ...) and the bands, the big result and the realistic resistor on
    the canvas follow.  The resistance itself is the normal netlist value (R1 a b 4.7k); only the band count (p.nb), the tolerance (p.tol) and the
    temperature coefficient (p.tc) are kept on the part (they are drawn / shown, NGSpice does not need them).  Defaults: 4 bands, ±5 % (gold).
@@ -66,25 +69,41 @@
   }
   const tolText = (t) => '±' + t + '%';
 
-  /* the colour-code state of a resistor part */
+  /* value -> digits + multiplier exponent at nd digits (null = outside the colour code) */
+  function derive(v, nd) {
+    if (!(isFinite(v) && v > 0)) return null;
+    const e = Math.floor(Math.log10(v) + 1e-9);
+    let me = Math.max(-2, Math.min(9, e - (nd - 1))), d = Math.round(v / pw(me));
+    if (d >= pw(nd) && me < 9) { me++; d = Math.round(v / pw(me)); }
+    if (!(d > 0 && d < pw(nd))) return null;
+    let s = String(d); while (s.length < nd) s = '0' + s;
+    return { dg: s.split('').map(Number), me };
+  }
+  const nbOf = (p) => { const n = Math.round(+(p && p.nb)); return n >= 3 && n <= 6 ? n : 4; };
+  const tolOf = (p) => (nbOf(p) === 3 ? 20 : TOLS.includes(+(p && p.tol)) ? +p.tol : 5);
+  const ZERO = 1e-3;                                                              /* NGSpice cannot use exactly 0 Ω */
+  const rnd = () => Math.random() * 2 - 1;                                        /* -1 .. +1 */
+  const written = (x) => (typeof eng === 'function' ? num(eng(x, true)) : x);       /* what the netlist really holds */
+
+  /* the colour-code state of a resistor part.
+     MANUAL: the bands you clicked are stored on the part (p.dg = digits, p.me = multiplier exponent) and are never recalculated from the resistance.
+     They stay valid while the netlist value is still what they produce (nominal, or nominal x (1 + p.rf x tol%) with the random tolerance on).
+     If the resistance is typed by hand the stored bands no longer match: then the bands are derived from the typed value instead. */
   function state(p) {
-    let nb = Math.round(+(p && p.nb)); if (!(nb >= 3 && nb <= 6)) nb = 4;
-    const nd = nb >= 5 ? 3 : 2;
-    let tol = +(p && p.tol); if (!TOLS.includes(tol)) tol = 5;
-    if (nb === 3) tol = 20;                                                       /* no tolerance band = ±20 % */
+    const nb = nbOf(p), nd = nb >= 5 ? 3 : 2, tol = tolOf(p);
     let tc = +(p && p.tc); if (!TCS.includes(tc)) tc = 100;
     const v = typeof num === 'function' ? num(p && p.v) : NaN;
-    const o = { nb, nd, tol, tc, v, ok: false, dg: [], me: 0, val: NaN, exact: false };
-    if (isFinite(v) && v > 0) {
-      const e = Math.floor(Math.log10(v) + 1e-9);
-      let me = Math.max(-2, Math.min(9, e - (nd - 1))), d = Math.round(v / pw(me));
-      if (d >= pw(nd) && me < 9) { me++; d = Math.round(v / pw(me)); }
-      if (d > 0 && d < pw(nd)) {
-        let s = String(d); while (s.length < nd) s = '0' + s;
-        o.dg = s.split('').map(Number); o.me = me; o.ok = true; o.val = value(o.dg, me);
-        o.exact = Math.abs(o.val - v) / v < 1e-6;
+    const o = { nb, nd, tol, tc, v, ok: false, dg: [], me: 0, val: NaN, exact: false, manual: false, rt: false, act: v, dev: 0 };
+    if (p && Array.isArray(p.dg) && p.dg.length === nd && p.dg.every((d) => d >= 0 && d <= 9) && p.me >= -2 && p.me <= 9) {
+      const nom = value(p.dg, p.me), eff = nom > 0 ? nom : ZERO, rt = !!p.rt && nom > 0;    /* all bands black = 0 Ω jumper, written as 1 mΩ */
+      const exp = written(rt ? clean(nom * (1 + (+p.rf || 0) * tol / 100)) : eff);
+      if (isFinite(v) && Math.abs(v - exp) <= 1e-6 * Math.abs(exp)) {
+        o.dg = p.dg.slice(); o.me = p.me; o.ok = true; o.val = nom; o.exact = true; o.manual = true; o.rt = rt; o.dev = (v / eff - 1) * 100;
+        return o;
       }
     }
+    const d = derive(v, nd);
+    if (d) { o.dg = d.dg; o.me = d.me; o.ok = true; o.val = value(d.dg, d.me); o.exact = Math.abs(o.val - v) / v < 1e-6; }
     return o;
   }
 
@@ -159,6 +178,7 @@
     return h + '</tbody></table>';
   }
 
+  let note = '';                                                                   /* one-shot message under the table */
   function inner(p) {
     const s = state(p), b = bands(s);
     const names = b ? b.map((q) => COL[q.i].k.toLowerCase()).join(' · ') : '';
@@ -169,9 +189,12 @@
     if (s.ok) h += `<div class="rcc-sub">${esc(names)}${s.nb === 6 ? ' · ' + s.tc + ' ppm/K' : ''}<br>${esc(lo)} … ${esc(hi)}</div>`;
     h += `<label class="rcc-nb">Number of bands<select id="rccNb">${[3, 4, 5, 6].map((n) => `<option value="${n}" ${n === s.nb ? 'selected' : ''}>${n} Bands</option>`).join('')}</select></label>`;
     h += '<div class="rcc-click">Click Color Box</div>' + table(s);
-    if (!s.ok) h += '<p class="hint rcc-warn">This value is outside the color code (0.01 Ω … 99 GΩ) or is not a plain number. Click a color to set a new value.</p>';
-    else if (!s.exact) h += `<p class="hint rcc-warn">${s.nd} digits: the bands show the nearest value, ${esc(format(s.val))}. Use ${s.nd === 2 ? '5 or 6 bands' : 'a different value'} for ${esc(String(p.v))}.</p>`;
-    else h += `<p class="hint">Click a color box to set a band; the resistance in the field above follows. Or type the resistance and the bands follow.</p>`;
+    h += `<div class="rcc-rt"><label><input type="checkbox" id="rccRt" ${s.rt ? 'checked' : ''}> Random tolerance</label><button type="button" id="rccRoll" ${s.manual || s.ok ? '' : 'disabled'} title="Pick a new random value inside the tolerance">🎲 Roll</button></div>`;
+    if (s.rt) h += `<div class="rcc-act">Actual resistance <b>${esc(format(s.act))}</b> <span class="${s.dev < 0 ? 'neg' : 'pos'}">${s.dev >= 0 ? '+' : ''}${+s.dev.toFixed(2)}%</span> <small>(nominal ${esc(format(s.val))}, allowed ±${s.tol}%)</small></div>`;
+    if (note) { h += `<p class="hint rcc-warn">${esc(note)}</p>`; note = ''; }
+    else if (!s.ok) h += '<p class="hint rcc-warn">This value is outside the color code (0.01 Ω … 99 GΩ) or is not a plain number. Click a color to set a new value.</p>';
+    else if (!s.exact) h += `<p class="hint rcc-warn">${s.nd} digits: the bands show the nearest value, ${esc(format(s.val))}. Click a color box to set your own bands.</p>`;
+    else h += `<p class="hint">Pick each band yourself: the bands stay exactly as clicked and the resistance above follows. ${s.rt ? 'The netlist uses the actual (random tolerance) value.' : 'Turn on Random tolerance to simulate a real part inside its ±% tolerance.'}</p>`;
     return h;
   }
   const block = (p) => `<div class="rcc" id="rcc"><div class="rcc-h">Color code</div>${inner(p)}</div>`;
@@ -199,6 +222,14 @@
 #pProp .rcc-b:hover{filter:brightness(1.12)}
 #pProp .rcc-b.on{outline:2.5px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 1px #fff,0 0 8px var(--accent)}
 #pProp .rcc-warn{color:var(--warn)}
+#pProp .rcc-rt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px;font-size:12px;color:var(--ink)}
+#pProp .rcc-rt label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+#pProp .rcc-rt input{width:auto;margin:0}
+#pProp .rcc-rt button{padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--code);color:var(--ink);font:600 12px system-ui,sans-serif;cursor:pointer}
+#pProp .rcc-rt button:disabled{opacity:.45;cursor:default}
+#pProp .rcc-act{font-size:12px;color:var(--ink);margin:4px 0 0;line-height:1.5}
+#pProp .rcc-act small{color:var(--mut)}
+#pProp .rcc-act .pos{color:var(--ok);font-weight:700}#pProp .rcc-act .neg{color:var(--err);font-weight:700}
 html.ng-guest #pProp .rcc-b,html.ng-guest #pProp #rccNb{cursor:not-allowed}`;
     document.head.appendChild(st);
   })();
@@ -208,26 +239,41 @@ html.ng-guest #pProp .rcc-b,html.ng-guest #pProp #rccNb{cursor:not-allowed}`;
   const guest = () => document.documentElement.classList.contains('ng-guest');
   const sel = () => { const ids = [...S.sel]; if (ids.length !== 1 || S.selW) return null; const p = S.M.parts.find((q) => q.id === ids[0]); return p && p.t === 'R' ? p : null; };
 
-  /* patch = { nb, tol, tc }  and / or  { dg, me } (new digits + multiplier exponent -> new resistance) */
+  /* patch = { nb } | { tol } | { tc } | { dg, me } (the bands you picked) | { rt: bool } | { reroll: true }
+     The netlist value is always written from the bands: nominal, or nominal x (1 + rf x tol%) when the random tolerance is on (rf random -1 .. +1). */
   function set(p, patch) {
     if (!p || p.t !== 'R') return;
-    const was = outputOn();
+    const was = outputOn(), s0 = state(p);
+    let touch = false;
     mutate(() => {
-      if (patch.nb) p.nb = patch.nb;
-      if (patch.tol !== undefined) p.tol = patch.tol;
+      const base = () => { if (!s0.manual) { if (s0.ok) { p.dg = s0.dg.slice(); p.me = s0.me; } else { delete p.dg; delete p.me; } } };
+      if (patch.nb) {                                                             /* new band count: same nominal value, re-split into 2 or 3 digits */
+        p.nb = patch.nb; const d = s0.ok ? derive(s0.val, patch.nb >= 5 ? 3 : 2) : null;
+        if (d) { p.dg = d.dg; p.me = d.me; } else { delete p.dg; delete p.me; }
+        touch = true;
+      }
+      if (patch.dg) { p.dg = patch.dg; p.me = patch.me; touch = true; }
+      if (patch.tol !== undefined) { p.tol = patch.tol; if (s0.rt) touch = true; }
       if (patch.tc !== undefined) p.tc = patch.tc;
-      if (patch.dg) p.v = typeof eng === 'function' ? eng(value(patch.dg, patch.me), true) : String(value(patch.dg, patch.me));
+      if (patch.rt !== undefined) { base(); p.rt = !!patch.rt; if (p.rt) p.rf = rnd(); touch = true; }
+      if (patch.reroll) { base(); p.rt = true; p.rf = rnd(); touch = true; }
+      if (touch && Array.isArray(p.dg)) {
+        const nom = value(p.dg, p.me), x = p.rt && nom > 0 ? clean(nom * (1 + (+p.rf || 0) * tolOf(p) / 100)) : (nom > 0 ? nom : ZERO);
+        p.v = typeof eng === 'function' ? eng(x, true) : String(x);
+      }
     }, 'rcc' + p.id, false);
-    if (was && patch.dg) setTimeout(() => { if (window.CIRC) window.CIRC.rerun = true; try { const b = $id('bRunSim'); if (b) b.click(); } finally { if (window.CIRC) window.CIRC.rerun = false; } }, 40);
+    if (was && touch) setTimeout(() => { if (window.CIRC) window.CIRC.rerun = true; try { const b = $id('bRunSim'); if (b) b.click(); } finally { if (window.CIRC) window.CIRC.rerun = false; } }, 40);
   }
 
   function clickBand(p, role, ci) {
     const s = state(p);
     if (role === 'tol') { if (s.nb >= 4 && COL[ci].tol !== undefined) set(p, { tol: COL[ci].tol }); return; }
     if (role === 'tc') { if (COL[ci].tc !== undefined) set(p, { tc: COL[ci].tc }); return; }
-    const dg = s.ok ? s.dg.slice() : (s.nd === 3 ? [1, 0, 0] : [1, 0]), me = s.ok ? s.me : (s.nd === 3 ? 1 : 2);
-    if (role === 'mul') set(p, { dg, me: mulExp(ci) });
-    else if (ci <= 9) { dg[+role[1] - 1] = ci; set(p, { dg, me }); }
+    const dg = s.ok ? s.dg.slice() : (s.nd === 3 ? [1, 0, 0] : [1, 0]);
+    let me = s.ok ? s.me : (s.nd === 3 ? 1 : 2);
+    if (role === 'mul') me = mulExp(ci); else if (ci <= 9) dg[+role[1] - 1] = ci; else return;
+    if (!(value(dg, me) > 0)) note = 'All digits are black (0 Ω): the netlist uses 1 mΩ. Pick another digit.';
+    set(p, { dg, me });                                                           /* the bands are stored as clicked: nothing is re-normalized */
   }
 
   function refresh(p) { const box = $id('rcc'); if (box && p) box.innerHTML = '<div class="rcc-h">Color code</div>' + inner(p); }
@@ -247,13 +293,18 @@ html.ng-guest #pProp .rcc-b,html.ng-guest #pProp #rccNb{cursor:not-allowed}`;
 
   const PP = $id('pProp');
   PP.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('.rcc-b'); if (!b || guest()) return;
+    if (guest()) return;
+    const roll = e.target.closest && e.target.closest('#rccRoll');
+    if (roll) { const q = sel(); if (q) set(q, { reroll: true }); return; }
+    const b = e.target.closest && e.target.closest('.rcc-b'); if (!b) return;
     const p = sel(); if (!p) return;
     clickBand(p, b.getAttribute('data-rcc'), +b.getAttribute('data-ci'));
   });
   PP.addEventListener('change', (e) => {
-    if (e.target.id !== 'rccNb' || guest()) return;
-    const p = sel(); if (p) set(p, { nb: +e.target.value });
+    if (guest()) return;
+    const p = sel(); if (!p) return;
+    if (e.target.id === 'rccNb') set(p, { nb: +e.target.value });
+    else if (e.target.id === 'rccRt') set(p, { rt: e.target.checked });
   });
   PP.addEventListener('input', (e) => {                                          /* the resistance was typed: the bands follow */
     if (e.target.id !== 'fV') return;
