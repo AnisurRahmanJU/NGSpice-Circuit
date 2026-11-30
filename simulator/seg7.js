@@ -13,7 +13,8 @@
                bold         segment thickness as a fraction of the digit height (default 0.11)
                dw           width of a digit as a fraction of its cell (default 0.76)
                gap          gap between segments as a fraction of the thickness (default 0.12)
-               (unlit segments are invisible by default, like the real LCD: pass off to show ghosts)
+               (unlit segments are invisible by default: pass off to show faint "ghost" segments, like the real LCD and the Ammeter / Voltmeter)
+               sign         1 = the FIRST cell is the minus-sign cell of a 3 3/4 digit LCD: only its middle bar is ghosted (default 0)
    fill(el, text)         called by live-effects.js (data-role="seg") when the reading changes: redraws the digits of el
    cells(text, n)         [ { c: character, dp: bool } ] the cells that would be drawn (for tests) */
 (function () {
@@ -69,14 +70,15 @@
     for (let i = 0; i < n; i++) {
       const cell = list[i - (n - list.length)], x0 = right - (n - i) * cw, lit = cell ? GLYPH[cell.c] : '';
       s += `<g transform="translate(${f1(x0)} ${f1(y)})">`;
-      'abcdefg'.split('').forEach((q) => { s += `<polygon points="${P[q]}" fill="${lit.indexOf(q) >= 0 ? on : off}"/>`; });
+      const signCell = i === 0 && +o.sign > 0 && n > 1;                    /* minus-sign cell: ghost only the middle bar, no decimal point */
+      'abcdefg'.split('').forEach((q) => { s += `<polygon points="${P[q]}" fill="${lit.indexOf(q) >= 0 ? on : (signCell && q !== 'g' ? 'none' : off)}"/>`; });
       const dd = t * 0.95, dx = gw + (cw - gw) * 0.5 - dd * 0.1;
-      s += `<rect x="${f1(dx)}" y="${f1(h - dd)}" width="${f1(dd)}" height="${f1(dd)}" fill="${cell && cell.dp ? on : off}"/></g>`;
+      s += `<rect x="${f1(dx)}" y="${f1(h - dd)}" width="${f1(dd)}" height="${f1(dd)}" fill="${cell && cell.dp ? on : (signCell ? 'none' : off)}"/></g>`;
     }
     return s + '</g>';
   }
 
-  const ATTR = ['x', 'y', 'w', 'h', 'n', 'uw', 'on', 'off', 'slant', 'bold', 'dw', 'gap'];
+  const ATTR = ['x', 'y', 'w', 'h', 'n', 'uw', 'on', 'off', 'slant', 'bold', 'dw', 'gap', 'sign'];
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
   function holder(p, text, opts) {
