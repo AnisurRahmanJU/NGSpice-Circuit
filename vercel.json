@@ -4,7 +4,4 @@
     { "source": "/docs", "destination": "/docs.html" },
     { "source": "/manual", "destination": "/manual.html" }
   ],
-  "redirects": [
-    { "source": "/calculator", "destination": "/calculator/calculator.html", "permanent": false }
-  ]
 }
