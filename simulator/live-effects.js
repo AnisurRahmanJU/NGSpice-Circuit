@@ -184,7 +184,12 @@
       const vt = Math.abs((d.s && d.s.dc) || 0.4), i = Math.abs(fr ? dmmStat(p, d, fr, true).mean : inst);
       return D.format(m, i < 1e-12 ? Infinity : vt / i);
     }
-    if (I.ac) v = fr ? dmmStat(p, d, fr, amps).ac : 0;                       /* AC-coupled: a steady DC circuit reads 0 */
+    if (I.ac) {                                                               /* AC-coupled: a steady DC circuit reads 0 */
+      const st = fr ? dmmStat(p, d, fr, amps) : null;
+      /* continuous reading (dmm.js): the instantaneous value of the wave now (DC part removed, + and -), RMS tag shows the true RMS */
+      if (st && D.acLive && D.acView && D.acView() === 'live') return D.acLive(p, m, inst - st.mean, st.ac);
+      v = st ? st.ac : 0;
+    }
     else v = fr ? dmmStat(p, d, fr, amps).mean : inst;
     return D.format(m, v);
   }
