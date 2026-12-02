@@ -1,5 +1,5 @@
 (function(){
-var page=document.body.getAttribute("data-page")||"";
+var page=document.body.getAttribute("data-page")||""; 
 function on(p){return p===page?' class="on"':''}
 
 /* ===== Same Google login as the simulator (same client id + same storage key) ===== */
