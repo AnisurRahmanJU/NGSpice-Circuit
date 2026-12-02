@@ -3,6 +3,6 @@
   "rewrites": [
     { "source": "/docs", "destination": "/docs.html" },
     { "source": "/manual", "destination": "/manual.html" },
-    { "source": "/calculator", "destination": "/calc.html" }
+    { "source": "/calculator", "destination": "/calc.html" },
   ]
 }
