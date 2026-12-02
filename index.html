@@ -656,8 +656,11 @@ var DMMAPI=(function(){
       g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -33.6, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
-      if (held) g += tx(8, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
-      if (I.ac) g += tx(-5, -33.6, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      if (held) g += tx(17, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                /* HOLD symbol on the LCD (moved right to leave room for the RMS tag) */
+      if (I.ac) {                                                                         /* RMS tag + true-RMS value in the TOP row of the LCD */
+        g += tx(-17, -58, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+        if (p && p.hr) g += `<text x="-9.5" y="-58" text-anchor="start" font-size="3.6" font-weight="700" fill="${ink}" ${mono}>${esc(p.hr)}</text>`;
+      }
     }
     /* function buttons: orange HOLD (left), blue light (right) with the sun above it */
     const H = BTN.hold, L = BTN.light;
@@ -868,11 +871,12 @@ function pickResistor(){
 function lcd(){var f=DMMAPI.format(S.dmm.mode,S.dmm.val);FXV.t=f.t;FXV.u=f.u;return f}
 function drawDmm(){
  lcd();
- var p={id:'xs',dm:S.dmm.mode,lt:S.dmm.lit,hd:S.dmm.hd,hv:S.dmm.hv,hu:S.dmm.hu};
+ var p={id:'xs',dm:S.dmm.mode,lt:S.dmm.lit,hd:S.dmm.hd,hv:S.dmm.hv,hu:S.dmm.hu,hr:''};
+ if(S.dmm.mode==='av'||S.dmm.mode==='aa'){var rf=DMMAPI.format(S.dmm.mode==='av'?'dv':'da',S.dmm.mode==='av'?AC.vrms:AC.vrms/1000);p.hr=rf.t+rf.u}   /* true-RMS value shown next to the RMS tag (top of the LCD) */
  var g=document.getElementById('xsMeter');
  if(!g){dmmSvg.innerHTML=DEFS+'<g id="xsScene">'+RESISTOR+'</g><g id="xsMeter"></g>';g=document.getElementById('xsMeter')}
  g.innerHTML=DMMAPI.draw(p);
- if(!reduced&&(S.dmm.mode==='av'||S.dmm.mode==='aa'))g.innerHTML=g.innerHTML.replace(/<text[^>]*>RMS<\/text>/,'');
+ /* the RMS label + its value stay in the top row of the LCD in the AC scenes (V~ / A~) while the digits follow the sine wave */
 }
 var nextAt=0,showT=0,BAT={v:9,r:1000};
 /* scenes: oh = resistance, dv = DC volts, da = DC amps, av = AC volts, aa = AC amps. A new one is picked at random every 10 s. */
