@@ -1,7 +1,7 @@
 (function(){
 var page=document.body.getAttribute("data-page")||""; 
 function on(p){return p===page?' class="on"':''}
-
+  
 /* ===== Same Google login as the simulator (same client id + same storage key) ===== */
 var GOOGLE_CLIENT_ID="67521400455-0bt9eptaruohutmhnmlo4mpbm4lj6dqt.apps.googleusercontent.com";
 var STORAGE_KEY="ngspice_cvp_user";
@@ -70,7 +70,7 @@ function openModal(msg){
   }catch(e){}
 }
 function closeModal(){overlay.style.display="none"}
-
+  
 /* load Google Identity Services */
 var gs=document.createElement("script");gs.src="https://accounts.google.com/gsi/client";gs.async=true;gs.defer=true;
 document.head.appendChild(gs);
