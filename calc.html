@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit Calculators | NGSpice Realistic Circuit Simulator</title>
+<meta name="description" content="Explore 100 practical electronics and circuit calculators for DC, AC, filters, semiconductors, power supplies, op-amps and more.">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="calc.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body data-page="calc">
+<div id="site-header"></div>
+<main class="calc-page">
+  <section class="calc-hero">
+    <div class="calc-shell">
+      <div class="eyebrow">Electronics design toolkit</div>
+      <h1>Electrical &amp; Electronics Calculators</h1>
+      <p>Explore 100 practical calculators across 10 circuit topics. Enter component values, calculate instantly, and review the formulas behind every result.</p>
+      <div class="calc-stats"><span><b id="totalCount">100</b> calculators</span><span><b id="categoryCount">10</b> categories</span><span><b>Free</b> to use</span></div>
+    </div>
+  </section>
+  <div class="calc-shell calc-layout">
+    <aside class="calc-sidebar" aria-label="Calculator filters">
+      <div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="calcSearch" type="search" placeholder="Search calculators…" autocomplete="off" aria-label="Search calculators"></div>
+      <div class="side-heading">Categories <span id="shownCount"></span></div>
+      <nav id="categoryList" class="category-list"></nav>
+      <button type="button" class="clear-filter" id="clearFilters">Show all calculators</button>
+    </aside>
+    <section class="calc-content" aria-label="Circuit calculators">
+      <div class="calc-toolbar"><div><div class="eyebrow">Calculator library</div><h2 id="sectionTitle">All calculators</h2><p id="sectionDesc">Choose a calculator to get started.</p></div><label class="sort-label">Sort <select id="calcSort"><option value="default">Default</option><option value="az">A–Z</option></select></label></div>
+      <div id="calculatorGrid" class="calculator-grid"></div>
+      <div id="emptyState" class="empty-state" hidden><i class="fa-solid fa-magnifying-glass"></i><h3>No calculators found</h3><p>Try another search term or clear the category filter.</p></div>
+    </section>
+  </div>
+  <section class="calc-workspace" id="calculatorWorkspace" hidden>
+    <div class="calc-shell">
+      <div class="workspace-head"><div><div class="eyebrow" id="activeCategory">Calculator</div><h2 id="activeTitle">Calculator</h2><p id="activeDesc"></p></div><button type="button" class="close-workspace" id="closeWorkspace" aria-label="Close calculator"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="workspace-grid">
+        <div class="input-panel"><div class="panel-title"><i class="fa-solid fa-sliders"></i> Input values</div><form id="inputForm" class="input-grid" autocomplete="off"></form><div class="form-actions"><button type="button" class="calc-btn primary" id="calculateBtn"><i class="fa-solid fa-calculator"></i> Calculate</button><button type="button" class="calc-btn secondary" id="resetBtn"><i class="fa-solid fa-rotate-left"></i> Reset</button></div><p class="input-tip"><i class="fa-regular fa-lightbulb"></i> SI prefixes supported: k, M, m, u, n and p. Example: 4.7k, 100n, 2.2M.</p></div>
+        <div class="result-panel"><div class="panel-title"><i class="fa-solid fa-square-root-variable"></i> Results</div><div id="resultList" class="result-list" aria-live="polite"><div class="result-placeholder">Enter values and calculate to see results.</div></div></div>
+      </div>
+      <details class="formula-details" open><summary><i class="fa-solid fa-function"></i> Formulas &amp; notes</summary><div id="formulaList" class="formula-list"></div></details>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+<script src="site.js"></script>
+<script src="calc-data.js"></script>
+<script src="calc.js"></script>
+</body>
+</html>

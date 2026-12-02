@@ -1,0 +1,114 @@
+/* calc.js — searchable circuit-calculator library */
+(function () {
+  'use strict';
+  var cats = window.CALC_CATS || [], data = window.CALC_DATA || [];
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { category: -1, search: '', sort: 'default', active: null };
+  var prefix = { G:1e9, M:1e6, k:1e3, K:1e3, m:1e-3, u:1e-6, 'µ':1e-6, 'μ':1e-6, n:1e-9, N:1e-9, p:1e-12, P:1e-12, f:1e-15 };
+  var constants = { PI:Math.PI, eps0:8.8541878128e-12, mu0:4*Math.PI*1e-7, Vt:0.02585 };
+  var math = {
+    sqrt:Math.sqrt, exp:Math.exp, ln:Math.log, log10:function(x){return Math.log(x)/Math.LN10;},
+    sin:Math.sin, cos:Math.cos, tan:Math.tan, asin:Math.asin, acos:Math.acos, atan:Math.atan,
+    atan2:Math.atan2, abs:Math.abs, min:Math.min, max:Math.max, deg:function(x){return x*180/Math.PI;},
+    e12:function(x){return standard(x,true);}, e12dn:function(x){return standard(x,false);}
+  };
+  function standard(x, up) {
+    var e=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+    if (!(x>0) || !isFinite(x)) return NaN;
+    var p=Math.pow(10,Math.floor(Math.log10(x))), m=x/p;
+    if(up){for(var i=0;i<e.length;i++)if(e[i]>=m*(1-1e-9))return +(e[i]*p).toPrecision(4);return +(10*p).toPrecision(4);}
+    for(var j=e.length-1;j>=0;j--)if(e[j]<=m*(1+1e-9))return +(e[j]*p).toPrecision(4);
+    return +(8.2*p/10).toPrecision(4);
+  }
+  function parseValue(v) {
+    var m=/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-zA-ZµμΩ]*)\s*$/i.exec(String(v));
+    if(!m)return NaN;
+    var n=Number(m[1]), u=m[2];
+    if(!u)return n;
+    if(/^meg/i.test(u))return n*1e6;
+    var p=prefix[u.charAt(0)];
+    if(p!=null){var tail=u.slice(1);if(!tail || /^(ohms?|Ω|v|a|f|h|hz|w|s|%|deg|var|m|mm|cm|cm²|mm²)$/i.test(tail))return n*p;}
+    if(/^(ohms?|Ω|v|a|f|h|hz|w|s|%|deg|var|m|mm|cm|cm²|mm²)$/i.test(u))return n;
+    return NaN;
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fmt(n, unit) {
+    if(typeof n==='string')return n;
+    if(n==null || !isFinite(n))return '—';
+    if(n===0)return '0';
+    var a=Math.abs(n), scales=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+    var chosen=scales[3];
+    for(var i=0;i<scales.length;i++){if(a>=scales[i][0]*0.999){chosen=scales[i];break;}}
+    if(a<1e-12) return n.toExponential(4);
+    var v=n/chosen[0], str=Number(v.toPrecision(5)).toString();
+    return str+(chosen[1] ? ' '+chosen[1] : '');
+  }
+  function evaluate(expr, values) {
+    var keys=Object.keys(values), vals=keys.map(function(k){return values[k];});
+    var params=keys.concat(['sqrt','exp','ln','log10','sin','cos','tan','asin','acos','atan','atan2','abs','min','max','deg','e12','e12dn','PI','eps0','mu0','Vt']);
+    expr=expr.replace(/\^/g,'**');
+    var fn=Function.apply(null,params.concat(['"use strict"; return ('+expr+');']));
+    return fn.apply(null,vals.concat([math.sqrt,math.exp,math.ln,math.log10,math.sin,math.cos,math.tan,math.asin,math.acos,math.atan,math.atan2,math.abs,math.min,math.max,math.deg,math.e12,math.e12dn,constants.PI,constants.eps0,constants.mu0,constants.Vt]));
+  }
+  function iconFor(cat){var c=cats[cat]||{}, map={'fa-bolt':'fa-bolt','fa-lightbulb':'fa-lightbulb','fa-battery-half':'fa-battery-half','fa-clock':'fa-clock','fa-wave-square':'fa-wave-square','fa-filter':'fa-filter','fa-plug':'fa-plug','fa-microchip':'fa-microchip','fa-sliders':'fa-sliders','fa-stopwatch':'fa-stopwatch'};return map[c.i]||'fa-calculator';}
+  function filtered(){
+    var a=data.filter(function(x){var ok=state.category<0||x.cat===state.category;var q=state.search.toLowerCase();return ok&&(!q||(x.t+' '+x.d+' '+(cats[x.cat]||{}).n).toLowerCase().indexOf(q)>=0);});
+    if(state.sort==='az')a.sort(function(x,y){return x.t.localeCompare(y.t);});
+    return a;
+  }
+  function renderCategories(){
+    var counts=cats.map(function(_,i){return data.filter(function(x){return x.cat===i;}).length;});
+    $('categoryList').innerHTML='<button type="button" class="category-item '+(state.category<0?'active':'')+'" data-cat="-1"><i class="fa-solid fa-layer-group"></i> All categories <span class="count">'+data.length+'</span></button>'+
+      cats.map(function(c,i){return '<button type="button" class="category-item '+(state.category===i?'active':'')+'" data-cat="'+i+'"><i class="fa-solid '+esc(iconFor(i))+'"></i>'+esc(c.n)+'<span class="count">'+counts[i]+'</span></button>';}).join('');
+    $('categoryList').querySelectorAll('[data-cat]').forEach(function(b){b.addEventListener('click',function(){state.category=Number(b.dataset.cat);render();});});
+  }
+  function renderCards(){
+    var items=filtered();
+    $('shownCount').textContent=items.length+' found';
+    $('sectionTitle').textContent=state.category<0?'All calculators':cats[state.category].n;
+    $('sectionDesc').textContent=state.search?'Search results for “'+state.search+'”':(state.category<0?'Browse all '+data.length+' calculators by topic.':'Choose a calculator from this category.');
+    $('calculatorGrid').innerHTML=items.map(function(x){return '<button type="button" class="calculator-card" data-id="'+esc(x.id)+'"><span class="card-top"><span class="card-icon"><i class="fa-solid '+esc(iconFor(x.cat))+'"></i></span><span class="card-category">'+esc((cats[x.cat]||{}).n||'Calculator')+'</span></span><h3>'+esc(x.t)+'</h3><p>'+esc(x.d)+'</p><span class="card-open">Open calculator <i class="fa-solid fa-arrow-right"></i></span></button>';}).join('');
+    $('emptyState').hidden=items.length>0;
+    $('calculatorGrid').querySelectorAll('[data-id]').forEach(function(b){b.addEventListener('click',function(){openCalculator(b.dataset.id);});});
+  }
+  function render(){renderCategories();renderCards();}
+  function openCalculator(id){
+    var item=data.find(function(x){return x.id===id;});if(!item)return;
+    state.active=item;
+    $('activeCategory').textContent=(cats[item.cat]||{}).n||'Calculator';
+    $('activeTitle').textContent=item.t;$('activeDesc').textContent=item.d;
+    $('inputForm').innerHTML=item.ins.map(function(x){return '<div class="field"><label for="v_'+esc(x.k)+'">'+esc(x.l)+'</label><div class="field-control"><input id="v_'+esc(x.k)+'" name="'+esc(x.k)+'" type="text" inputmode="decimal" value="'+esc(x.d)+'" spellcheck="false" required><span>'+esc(x.u||'—')+'</span></div></div>';}).join('');
+    $('resultList').innerHTML='<div class="result-placeholder">Change the input values and press Calculate.</div>';
+    $('formulaList').innerHTML='';
+    $('calculatorWorkspace').hidden=false;
+    calculate();
+    $('calculatorWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function calculate(){
+    if(!state.active)return;
+    var vals={},bad=[];
+    state.active.ins.forEach(function(x){var el=$('v_'+x.k),v=parseValue(el.value);if(!isFinite(v)){bad.push(x.l);el.setAttribute('aria-invalid','true');}else{el.removeAttribute('aria-invalid');vals[x.k]=v;}});
+    if(bad.length){$('resultList').innerHTML='<div class="result-placeholder">Please enter valid values for: '+esc(bad.join(', '))+'</div>';return;}
+    var results={};
+    try{
+      var rows=state.active.outs.map(function(o){
+        var v=evaluate(o.e, Object.assign({},vals,results));results[o.k]=v;
+        return '<div class="result-item"><div class="result-label">'+esc(o.l)+'</div><div class="result-value">'+esc(fmt(v,o.u))+'<span class="result-unit">'+esc(o.u||'')+'</span></div>'+(o.n?'<div class="result-note">'+esc(o.n)+'</div>':'')+'</div>';
+      });
+      $('resultList').innerHTML=rows.join('');
+    }catch(err){$('resultList').innerHTML='<div class="result-placeholder">Could not evaluate this formula. Check that all values are valid and non-zero where required.</div>';console.error(err);}
+    $('formulaList').innerHTML=state.active.outs.map(function(o){return '<div class="formula-row"><code>'+esc(o.k+' = '+o.e)+'</code><span>'+esc(o.l+(o.u?' · '+o.u:''))+'</span></div>'+(o.n?'<div class="formula-row"><span>'+esc(o.n)+'</span></div>':'');}).join('');
+  }
+  $('calcSearch').addEventListener('input',function(){state.search=this.value;renderCards();});
+  $('calcSort').addEventListener('change',function(){state.sort=this.value;renderCards();});
+  $('clearFilters').addEventListener('click',function(){state.category=-1;state.search='';$('calcSearch').value='';render();});
+  $('calculateBtn').addEventListener('click',calculate);
+  $('resetBtn').addEventListener('click',function(){if(!state.active)return;state.active.ins.forEach(function(x){$('v_'+x.k).value=x.d;});calculate();});
+  $('closeWorkspace').addEventListener('click',function(){$('calculatorWorkspace').hidden=true;state.active=null;});
+  $('inputForm').addEventListener('submit',function(e){e.preventDefault();calculate();});
+  $('inputForm').addEventListener('input',function(e){if(e.target.matches('input')){e.target.removeAttribute('aria-invalid');}});
+  $('totalCount').textContent=data.length;$('categoryCount').textContent=cats.length;
+  if(!data.length){$('calculatorGrid').innerHTML='<p>Calculator data could not be loaded. Check calc-data.js.</p>';return;}
+  render();
+  if(location.hash){var wanted=decodeURIComponent(location.hash.slice(1));if(data.some(function(x){return x.id===wanted;}))openCalculator(wanted);}
+})();
