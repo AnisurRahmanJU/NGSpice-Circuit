@@ -85,7 +85,7 @@ header.site #login-btn{padding:9px 15px;font-size:14px;line-height:1.2;border-ra
 header.site{box-shadow:0 1px 0 rgba(255,255,255,.06),0 4px 18px rgba(0,0,0,.18)}
 
 /* collapse to the menu button before anything can wrap */
-@media(max-width:1330px){
+@media(max-width:1240px){
  #burger{display:block;margin-left:0}
  #auth-area{margin-left:auto}
  nav.links{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;background:var(--top);padding:12px 22px 18px;border-bottom:1px solid rgba(255,255,255,.1);box-shadow:0 12px 24px rgba(0,0,0,.25)}
