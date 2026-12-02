@@ -143,20 +143,50 @@
     return m ? fmt(num(m[1]), 'V') : '';
   }
 
+  /* Animated generator screen: the wave of the source type (sine, square = pulse, triangle, sawtooth, noise, pwl) scrolls from right to left
+     on the green screen.  One period is PERIOD units wide and the group slides exactly one period per loop, so the motion is seamless.
+     The negative begin offset keeps the phase when the scene is redrawn (a redraw does not restart the wave). */
+  const GEN = { P: 11, CY: -3, A: 5, LOOP: 1.6 };
+  const NOISE_TAB = [0.2, -0.7, 0.9, -0.3, 0.55, -1, 0.1, 0.8, -0.55, 0.35, -0.2];       /* fixed pseudo-random levels, one per unit of the period */
+  function waveY(kind, u) {                                                              /* u = position in the period (0..1) -> -1 .. +1 */
+    switch (kind) {
+      case 'sin': return Math.sin(2 * Math.PI * u);
+      case 'tri': return u < 0.25 ? 4 * u : u < 0.75 ? 2 - 4 * u : 4 * u - 4;
+      case 'saw': return 2 * u - 1;
+      case 'pulse': return u < 0.5 ? 1 : -1;
+      case 'pwl': { const k = [[0, 0.6], [0.3, -1], [0.5, 0.1], [0.75, -0.8], [1, 0.6]]; for (let i = 1; i < k.length; i++) if (u <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return 0.6; }
+      default: return 0;
+    }
+  }
+  function wavePath(kind) {
+    const P = GEN.P, x0 = -13.5, x1 = 13.5 + P, f = (y) => (GEN.CY - GEN.A * y).toFixed(2);
+    let d = '', first = true;
+    const pt = (x, y) => { d += (first ? 'M' : 'L') + x.toFixed(2) + ' ' + f(y); first = false; };
+    if (kind === 'noise') { for (let x = x0; x <= x1 + 1e-9; x += 1) pt(x, NOISE_TAB[(((Math.round(x - x0)) % P) + P) % P]); return d; }
+    if (kind === 'pulse') {                                                              /* hard edges */
+      for (let c = -1; c * P + x0 <= x1; c++) { const b = x0 + c * P; pt(b, 1); pt(b + P / 2, 1); pt(b + P / 2, -1); pt(b + P, -1); pt(b + P, 1); }
+      return d;
+    }
+    if (kind === 'saw') {                                                                /* ramp up, instant fall */
+      for (let c = -1; c * P + x0 <= x1; c++) { const b = x0 + c * P; pt(b, -1); pt(b + P, 1); pt(b + P, -1); }
+      return d;
+    }
+    const step = kind === 'tri' || kind === 'pwl' ? P / 40 : 0.5;
+    for (let x = x0; x <= x1 + 1e-9; x += step) pt(x, waveY(kind, (((x - x0) / P) % 1 + 1) % 1));
+    return d;
+  }
+  const WAVE_D = {};
+  const reducedMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+
   function generator(kind) {
-    const wave = {
-      sin: 'M-11 -3q2.75-6 5.5 0t5.5 0t5.5 0t5.5 0',
-      pulse: 'M-11 1V-7H-6V1H-1V-7H4V1H9V-7H11',
-      pwl: 'M-11 1L-5-7-1-2 3-6 11 1',
-      tri: 'M-11 -3L-8.25 -7 -2.75 1 2.75 -7 8.25 1 11 -3',
-      saw: 'M-11 1L-5.5 -7V1L0 -7V1L5.5 -7V1L11 -7',
-      noise: 'M-11 -3L-9 -6 -7 0 -5 -7 -3 1 -1 -4 1 -7 3 0 5 -6 7 1 9 -5 11 -3'
-    }[kind];
+    const d = WAVE_D[kind] || (WAVE_D[kind] = wavePath(kind));
+    const anim = reducedMotion() ? '' : `<animateTransform attributeName="transform" type="translate" from="0 0" to="${-GEN.P} 0" dur="${GEN.LOOP}s" begin="-${((performance.now() / 1000) % GEN.LOOP).toFixed(3)}s" repeatCount="indefinite"/>`;
     return lead('M-30 0H-22M22 0H30') +
       sh('rect x="-19" y="-14" width="38" height="28" rx="3.5"', '#434d59', '#14181d', 1) +
       '<rect x="-13.5" y="-10" width="27" height="14" rx="1.8" fill="#a6dcab" stroke="#10151a" stroke-width="1"/>' +
+      '<defs><clipPath id="rc-genclip"><rect x="-13" y="-9.5" width="26" height="13" rx="1.4"/></clipPath></defs>' +
       '<path d="M-13 -3H13M0 -10V4" stroke="#6fae78" stroke-width=".5" opacity=".8"/>' +
-      `<path d="${wave}" fill="none" stroke="#1b5d2d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<g clip-path="url(#rc-genclip)"><g>${anim}<path d="${d}" fill="none" stroke="#1b5d2d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g>` +
       '<circle cx="-9" cy="9" r="2.7" fill="#d8dde4" stroke="#222" stroke-width=".6"/><circle cx="0" cy="9" r="2.7" fill="#d8dde4" stroke="#222" stroke-width=".6"/>' +
       '<circle cx="9" cy="9" r="2.7" fill="#d8dde4" stroke="#222" stroke-width=".6"/>' +
       '<path d="M-9 7.4v1.8M0 7.4v1.8M9 7.4v1.8" stroke="#333" stroke-width=".8"/>' +
@@ -194,7 +224,7 @@
   function meter(p, u, col) {
     const f = fxv(p), mono = 'font-family="ui-monospace,Menlo,Consolas,monospace"';
     return lead('M-40 0H-30M30 0H40') + sh('rect x="-30" y="-18" width="60" height="36" rx="4"', '#262b33', '#050607', 1) +
-      `<rect x="-30" y="-18" width="60" height="6" rx="3" fill="${col}"/>` + T(0, -13.3, u === 'A' ? 'DC AMPS' : 'DC VOLTS', { s: 4.4, b: 1, c: '#fff' }) +
+      `<rect x="-30" y="-18" width="60" height="6" rx="3" fill="${col}"/>` + T(0, -13.3, u === 'A' ? 'AMPS' : 'VOLTS', { s: 4.4, b: 1, c: '#fff' }) +
       T(-24, -13, '+', { s: 6, b: 1, c: '#fff' }) + T(24, -13, '−', { s: 6, b: 1, c: '#fff' }) +
       '<rect x="-24" y="-9" width="48" height="17" rx="2" fill="#b4bda6" stroke="#0b0d10" stroke-width="1"/>' +
       (window.SEG7 ? SEG7.holder(p, f.t, { x: -22, y: -6.5, w: 35, h: 11, n: 5, uw: 10, us: 4.6, on: '#1b1f1a', off: 'rgba(30,36,28,.15)' }) + `<text${hk(p, 'dmmu')} x="22.5" y="3.2" text-anchor="end" font-size="6.5" font-weight="700" fill="#1b1f1a" pointer-events="none" ${mono}>${X(String(f.t || '').replace(/^\S+\s*/, ''))}</text>` : `<text${hk(p, 'txt')} x="21" y="3.8" text-anchor="end" font-size="9" font-weight="700" fill="#10281a" ${mono}>${X(f.t)}</text>`) +
