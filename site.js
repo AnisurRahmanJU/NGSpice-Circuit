@@ -28,7 +28,7 @@ function clearUser(){try{localStorage.removeItem(STORAGE_KEY)}catch(e){}}
 function parseJwt(token){
   try{
     var b64=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
-    var json=decodeURIComponent(atob(b64).split("").map(function(c){return "%"+("00"+c.charCodeAt(0).toString(16)).slice(-2)}).join(""));
+    var json=decodeURIComponent(atob(b64).split("").map(function(c){return "%"+("00"+c.charCodeAt(0).toString(16)).slice(-2)}).join("")); 
     return JSON.parse(json);
   }catch(e){return null}
 }
