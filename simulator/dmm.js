@@ -16,6 +16,12 @@
    The mode is stored in the element NAME (RDMMDV1 / RDMMAV1 / VDMMDA1 / VDMMAA1 / RDMMOFF1), so a netlist typed by hand
    or loaded from a file turns back into a DMM with the dial in the right position.
 
+   AC POSITIONS (V~ / A~) - CONTINUOUS VALUE CHANGE: while a transient runs, the LCD follows the source wave sample by sample, so the digits swing
+   through POSITIVE, zero and NEGATIVE values (sine, square = pulse, triangle, sawtooth, noise, pwl ...).  The value shown is the AC-coupled
+   instantaneous value (the DC part is removed, like the AC range of a real meter).  The RMS tag is printed in the TOP row of the LCD together with the true-RMS
+   number of the whole wave (e.g. "RMS 3.536V").  DMM.setAcView('rms') returns to the old behaviour (steady true-RMS reading only), 'live' is the default.
+   live-effects.js calls DMM.acLive() once per frame for the AC dial positions.
+
    Click the dial on the canvas: a click on a dial label jumps to it, a click on the left / right half of the knob turns it
    one step anticlockwise / clockwise.  The Inspector has the same choice as a drop-down.
 
@@ -81,9 +87,11 @@
     A:  [[400e-6, 1e-6, 1, 'µA'], [4e-3, 1e-3, 3, 'mA'], [40e-3, 1e-3, 2, 'mA'], [400e-3, 1e-3, 1, 'mA'], [10, 1, 2, 'A']]
   };
   const SHORT_A = 100;                                                         /* real DMM: 100 A through the meter = short circuit */
-  function formatReal(mode, v) {
+  /* live = true: the instantaneous value of a swinging AC wave is shown with the finer ladder of the DC volts (mV / 4 V / 40 V / 400 V / 1000 V),
+     so a small AC signal still changes smoothly (the steady RMS reading keeps the 400.0 V / 1000 V ladder) */
+  function formatReal(mode, v, live) {
     const I = INFO[mode]; if (!I || !I.kind) return { t: '', u: '' };
-    const R = REAL[I.kind === 'V' && I.ac ? 'VA' : I.kind], top = R[R.length - 1];
+    const R = REAL[I.kind === 'V' && I.ac && !live ? 'VA' : I.kind], top = R[R.length - 1];
     if (isNaN(v)) return { t: 'OL', u: top[3] };
     let a = Math.abs(v); if (a < 1e-12) a = 0;
     if (I.kind === 'A' && a >= SHORT_A) return { t: 'SHORT', u: 'A' };
@@ -96,9 +104,28 @@
   }
   /* DMM.range: 'real' (default, handheld limits) or 'ext' (nA..kA, uV..MV, mohm..Mohm) */
   let RANGE = 'real';
-  const format = (mode, v) => (RANGE === 'ext' ? formatExt : formatReal)(mode, v);
+  const format = (mode, v, live) => (RANGE === 'ext' ? formatExt(mode, v) : formatReal(mode, v, live));
   const setRange = (r) => { RANGE = r === 'ext' ? 'ext' : 'real'; try { draw(); } catch (e) { /* ignore */ } };
   const maxA = () => (RANGE === 'ext' ? 10000 : SHORT_A);                      /* current at which the DMM burns / shorts (live-effects.js) */
+
+  /* ---------- AC positions: continuous (instantaneous) reading + RMS tag ----------
+     acLive(p, mode, inst, rms) is called by live-effects.js every frame for V~ / A~:  inst = AC-coupled instantaneous value now (signed),
+     rms = true RMS of the whole wave.  Returns the LCD text { t, u } and keeps the "RMS x.xxx V" text on the LCD up to date.
+     The digits are refreshed about 30 times per second so they stay readable while the wave swings. */
+  let ACVIEW = 'live';                                                         /* 'live' = swinging wave (default), 'rms' = steady true-RMS reading */
+  const setAcView = (v) => { ACVIEW = v === 'rms' ? 'rms' : 'live'; try { draw(); } catch (e) { /* ignore */ } };
+  const live = new Map(), RMSTXT = new Map();                                   /* part id -> { at, r } / RMS text */
+  const rmsText = (mode, rms) => { const f = format(mode, Math.abs(rms), true); return f.t === 'OL' || f.t === 'SHORT' ? f.t : f.t + f.u; };
+  function acLive(p, mode, inst, rms) {
+    const now = performance.now(); let c = live.get(p.id);
+    if (!c) { c = { at: -1e9, r: null }; live.set(p.id, c); }
+    if (!c.r || now - c.at >= 33) {
+      c.at = now; c.r = format(mode, inst, true);
+      const s = rmsText(mode, rms); RMSTXT.set(p.id, s);
+      try { const el = document.querySelector('[data-role="dmmrms"][data-fx="' + p.id + '"]'); if (el && el.textContent !== s) el.textContent = s; } catch (e) { /* ignore */ }
+    }
+    return c.r;
+  }
 
   /* ---------- drawing (local coordinates, 1 grid = 10 px, pins 2 grid units either side of the centre line) ---------- */
   const JX = { a10: -22, ma: 22, com: 0, vw: 22 }, JY = 54, DY = 16;    /* DY = dial centre; UT33C+ has 3 jacks: 10A | COM | VΩ mA */
@@ -205,8 +232,15 @@
       g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -33.6, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
-      if (held) g += tx(8, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                 /* HOLD symbol on the LCD */
-      if (I.ac) g += tx(-5, -33.6, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+      if (held) g += tx(17, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                /* HOLD symbol on the LCD (moved right to leave room for the RMS tag) */
+      if (I.ac) {
+        /* RMS tag + true-RMS value in the TOP row of the LCD (next to APO), the big digits below swing +/- */
+        g += tx(-17, -58, 'RMS', 3.6, ink, { a: 'start', b: 1, m: 1 });
+        if (ACVIEW === 'live') {
+          const rt = held ? (p.hr || '') : (RMSTXT.get(p && p.id) || '');
+          g += `<text${held ? '' : fx(p, 'dmmrms')} x="-9.5" y="-58" text-anchor="start" font-size="3.6" font-weight="700" fill="${ink}" ${mono}>${esc(rt)}</text>`;
+        }
+      }
     }
     /* function buttons: orange HOLD (left), blue light (right) with the sun above it */
     const H = BTN.hold, L = BTN.light;
@@ -346,7 +380,7 @@
     if (d.which === 'light') p.lt = !p.lt;                                    /* only the picture changes: the simulation keeps running */
     else if (modeOf(p) !== 'off') {                                           /* HOLD does nothing while the meter is OFF */
       if (p.hd) { p.hd = false; p.hv = ''; p.hu = ''; }
-      else { const f = (window.FX && FX.get) ? FX.get(p) : { t: '', u: '' }; p.hd = true; p.hv = f.t || ''; p.hu = f.u || ''; }   /* freeze what is on the LCD now */
+      else { const f = (window.FX && FX.get) ? FX.get(p) : { t: '', u: '' }; p.hd = true; p.hv = f.t || ''; p.hu = f.u || ''; p.hr = RMSTXT.get(p.id) || ''; }   /* freeze what is on the LCD now */
     }
     try { draw(); } catch (err) { /* ignore */ }
   });
@@ -427,15 +461,17 @@
       const P = $id('pProp'), head = P.querySelector('.ph'), m = modeOf(p);
       const fv = $id('fV'); if (fv) { fv.readOnly = true; if (fv.parentNode) fv.parentNode.firstChild.textContent = 'Internal element (set by the dial)'; }
       const h = `<div class="field">Dial position<select id="dmmMode">${MODES.map((k) => `<option value="${k}" ${k === m ? 'selected' : ''}>${INFO[k].lab}  ${INFO[k].name}</option>`).join('')}</select></div>
-        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it; click the blue button (sun) to switch the LCD backlight on / off. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 40 MΩ). <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions read true RMS of the AC part. OL = over-range (above 1000 V, 10 A or 40 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
-      if (head) head.insertAdjacentHTML('afterend', h);
+        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it; click the blue button (sun) to switch the LCD backlight on / off. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 40 MΩ). <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions (V~ / A~) show the wave sample by sample (positive, 0, negative: sine, square, triangle, sawtooth, noise) with the true RMS next to the RMS tag; choose <i>RMS value</i> below for a steady reading. OL = over-range (above 1000 V, 10 A or 40 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
+      const acSel = INFO[m].ac ? `<div class="field">AC display<select id="dmmAcView"><option value="live" ${ACVIEW === 'live' ? 'selected' : ''}>Live wave (+ / -)</option><option value="rms" ${ACVIEW === 'rms' ? 'selected' : ''}>RMS value (steady)</option></select></div>` : '';
+      if (head) head.insertAdjacentHTML('afterend', h + acSel);
     } catch (e) { /* inspector extras are optional */ }
   };
   $id('pProp').addEventListener('change', (e) => {
+    if (e.target.id === 'dmmAcView') { setAcView(e.target.value); return; }
     if (e.target.id !== 'dmmMode') return;
     const p = S.M.parts.find((q) => S.sel.has(q.id)); if (p && p.t === 'DMM') setMode(p, e.target.value);
   });
 
   defs();
-  window.DMM = { modes: MODES, info: INFO, mode: modeOf, format, setMode, draw: drawDMM, setRange, maxA, get range() { return RANGE; } };
+  window.DMM = { modes: MODES, info: INFO, mode: modeOf, format, setMode, draw: drawDMM, setRange, maxA, acLive, setAcView, acView: () => ACVIEW, get range() { return RANGE; } };
 })();
