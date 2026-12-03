@@ -79,7 +79,7 @@
     if (qcache.has(R)) return qcache.get(R);
     let q = false;
     try {
-      const vs = R.C.devs.filter((d) => d.t === 'V' && d.k != null && !/^vdmmoh/i.test(String(d.nm)));   /* the DMM ohm test source (0.4 V) is not a supply: 0.4 V / 40 MOhm = 10 nA must not count as a dead circuit (OL must show) */
+      const vs = R.C.devs.filter((d) => d.t === 'V' && d.k != null && !/^vdmm(oh|co)/i.test(String(d.nm)));   /* the DMM ohm / wire-test source (0.4 V) is not a supply: 0.4 V / 40 MOhm = 10 nA must not count as a dead circuit (OL must show) */
       if (vs.length) {
         q = true;
         if (R.C.devs.some((d) => /^[EGFHBO]$/.test(d.t))) { qcache.set(R, false); return false; }   /* controlled sources / op-amps drive current themselves */
