@@ -201,10 +201,9 @@
       const nodes = (d) => {
         const ok = (...a) => a.filter((n) => Number.isInteger(n) && n >= -1);
         switch (d.t) {
-          /* Drawn wires are emitted as finite RWIRE<n> copper resistors.
-             Count every positive-conductance RWIRE in connectivity checks; ordinary
-             very-high-value resistors (e.g. an OFF switch) retain the 1e-8 cutoff. */
-          case 'R': return (/^rwire/i.test(String(d.nm)) ? d.g > 0 : d.g > 1e-8) ? ok(d.a, d.b) : [];
+          /* AWG wire segments are emitted by extract()/genNetlist() as RWIRE<n> resistors.
+             Count them exactly like component resistors when checking whether a supply has a closed path. */
+          case 'R': return d.g > 1e-8 ? ok(d.a, d.b) : [];
           case 'C': case 'L': case 'V': case 'I': case 'D': case 'E': case 'G': return ok(d.a, d.b);
           case 'Q': return ok(d.c, d.bb, d.e);
           default: return ok(d.a, d.b, d.c, d.d, d.e, d.g, d.s, d.bb);

@@ -548,23 +548,21 @@ function extract(M){
     if(p.t==='GND')uni(k,'L:0');else if(p.t==='LBL'){const nm=(p.v||'').trim().toLowerCase();uni(k,'L:'+(nm==='gnd'||nm===''?'0':nm))}}));
   M.wires.forEach(w=>{w.pts.forEach(q=>{const k=K(q[0],q[1]);add(k);pts.add(k)});for(let i=0;i+1<w.pts.length;i++)segs.push({a:w.pts[i],b:w.pts[i+1],w})});
   const wireRes=[];
-  /* Every drawn wire is a copper resistor. Old projects without an AWG field
-     use AWG 20 rather than silently becoming ideal zero-ohm connections. */
+  segs.forEach(s=>{if(Number(s.w.awg===undefined?20:s.w.awg)===0)uni(K(s.a[0],s.a[1]),K(s.b[0],s.b[1]));});
   const P=[...pts].map(k=>{const[x,y]=k.split(',').map(Number);return[x,y,k]});
   segs.forEach(s=>{const[x1,y1]=s.a,[x2,y2]=s.b,h=y1===y2,v=x1===x2;if(!h&&!v)return;const xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2);
     const on=P.filter(([x,y])=>x>=xa&&x<=xb&&y>=ya&&y<=yb&&(h?y===y1:x===x1));
     on.sort((a,b)=>(a[0]-x1)*(x2-x1)+(a[1]-y1)*(y2-y1)-((b[0]-x1)*(x2-x1)+(b[1]-y1)*(y2-y1)));
-    {const awg=Number(s.w.awg==null?(window.WIRE_DEFAULT_AWG||20):s.w.awg);
-      const area=(window.WIRE_AWG&&window.WIRE_AWG[awg])||(window.WIRE_AWG&&window.WIRE_AWG[window.WIRE_DEFAULT_AWG||20]);
-      const rho=window.WIRE_COPPER_RESISTIVITY||1.68e-8;
+    if(s.w.awg==null){on.forEach(([, ,k])=>uni(k,K(x1,y1)));}
+    else{const area=window.WIRE_AWG&&window.WIRE_AWG[Number(s.w.awg)];
       if(area>0)for(let i=0;i+1<on.length;i++){const a=on[i],b=on[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1])*(window.WIRE_MM_PER_GRID||10)/1000;
-        if(len>0)wireRes.push({a:a[2],b:b[2],ohm:rho*len/(area*1e-6)});}}
+        if(len>0)wireRes.push({a:a[2],b:b[2],ohm:0.0168*len/area});}}
   });
   const G=new Map(),g=r=>{if(!G.has(r))G.set(r,{hint:'',lbl:'',gnd:false});return G.get(r)};
   par.forEach((_,k)=>{if(k.startsWith('L:')){const o=g(find(k));if(k==='L:0')o.gnd=true;else if(!o.lbl)o.lbl=k.slice(2)}});
   M.wires.forEach(w=>{if(w.net&&w.pts.length){const o=g(find(K(w.pts[0][0],w.pts[0][1])));if(!o.hint)o.hint=w.net}});
   const name=new Map(),used=new Set(['0']);let ai=0;
-  const roots=[];pins.forEach(([,,k])=>{const r=find(k);if(!roots.includes(r))roots.push(r)});P.forEach(([, ,k])=>{const r=find(k);if(!roots.includes(r))roots.push(r)});
+  const roots=[];pins.forEach(([,,k])=>{const r=find(k);if(!roots.includes(r))roots.push(r)});segs.forEach(s=>{const r=find(K(s.a[0],s.a[1]));if(!roots.includes(r))roots.push(r)});
   roots.forEach(r=>{const o=g(r);if(o.gnd)name.set(r,'0');else if(o.lbl&&!used.has(o.lbl)){name.set(r,o.lbl);used.add(o.lbl)}});
   roots.forEach(r=>{if(name.has(r))return;const o=g(r);if(o.hint&&!used.has(o.hint)){name.set(r,o.hint);used.add(o.hint)}});
   roots.forEach(r=>{if(name.has(r))return;let n;do n='n'+(++ai);while(used.has(n));name.set(r,n);used.add(n)});
@@ -715,8 +713,9 @@ function drawScene(M,o){o=o||{};let s='';const X=extract(M),sel=o.sel||new Set()
   const pinPts=[];M.parts.forEach(p=>partPins(p).forEach(q=>{inc(q.x,q.y);pinPts.push([p,q])}));
   const interior=(x,y)=>X.segs.some(g=>{const[x1,y1]=g.a,[x2,y2]=g.b;if(x1===x2)return x===x1&&y>Math.min(y1,y2)&&y<Math.max(y1,y2);if(y1===y2)return y===y1&&x>Math.min(x1,x2)&&x<Math.max(x1,x2);return false});
   /* net highlight */
-  M.wires.forEach(w=>{const hi=o.selW===w,nt=o.selNet&&w.net&&w.net===o.selNet,sh=!hi&&o.short&&w.net!=null&&o.short.has(String(w.net).toLowerCase());
-    s+=`<path d="M${w.pts.map(q=>q[0]*U+' '+q[1]*U).join('L')}" fill="none" stroke="${hi?'var(--accent)':sh?'#ee2b2b':nt?'var(--accent)':'var(--wire)'}" stroke-width="${hi?3.2:sh?3:nt?2.8:1.9}" stroke-linecap="round" stroke-linejoin="round"/>`});
+  M.wires.forEach(w=>{if(!w.pts||w.pts.length<2)return;const hi=o.selW===w,nt=o.selNet&&w.net&&w.net===o.selNet,sh=!hi&&o.short&&w.net!=null&&o.short.has(String(w.net).toLowerCase());
+    const stroke=hi?'var(--accent)':sh?'#ee2b2b':nt?'var(--accent)':'#0d8a66';
+    s+=`<path d="M${w.pts.map(q=>q[0]*U+' '+q[1]*U).join('L')}" fill="none" stroke="${stroke}" stroke-width="${hi?3.2:sh?3:nt?2.8:2.4}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`});
   ends.forEach((n,k)=>{const[x,y]=k.split(',').map(Number);const pins=pinPts.filter(([,q])=>q.x===x&&q.y===y).length,wc=n-pins,it=interior(x,y);
     if(n>=3&&(wc>0||pins>1)||(it&&n>=1))s+=`<circle cx="${x*U}" cy="${y*U}" r="3.4" fill="var(--wire)"/>`});
   if(o.pins!==false)pinPts.forEach(([p,q])=>{const k=K(q.x,q.y),n=ends.get(k),pins=pinPts.filter(([,z])=>z.x===q.x&&z.y===q.y).length;
@@ -998,7 +997,7 @@ function dropAutoModel(M,p,old){const D=SYMS[p.t];if(!D||!D.mdl||!old)return;con
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp('^\\.model\\s+'+esc(old)+'\\s+'+esc(D.mdl)+'\\s*$','i');
   const i=M.dirs.findIndex(d=>re.test(d.trim()));if(i>=0)M.dirs.splice(i,1)}
 function mutate(fn,key,keep){const now=Date.now();if(!(key&&key===S.lastKey&&now-S.lastT<900)){S.hist.push(JSON.stringify(S.M));if(S.hist.length>120)S.hist.shift()}S.fut=[];S.lastKey=key||'';S.lastT=now;fn();afterEdit(keep)}
-window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);if(awg<10||awg>30||!Number.isInteger(awg))return;mutate(()=>{S.selW.awg=awg;},'wire-awg');needRun();}};
+window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg===0)S.selW.awg=0;else if(awg>=10&&awg<=30)S.selW.awg=awg;else S.selW.awg=20;},'wire-awg');needRun();}};
 /* ---------- automatic initial conditions (.ic) ----------
    * every capacitor gets a start voltage:  .ic v(node)=value
        value = the capacitor's own IC= if it has one;
@@ -1119,7 +1118,7 @@ function wireAt(wx,wy){let best=null,bd=6;S.M.wires.forEach(w=>{for(let i=0;i+1<
 const wireAtGrid=(gx,gy)=>S.M.wires.some(w=>{for(let i=0;i+1<w.pts.length;i++)if(segDist(gx*U,gy*U,w.pts[i],w.pts[i+1])<.5)return true;return false});
 /* ---------- wiring ---------- */
 function startWire(pt,q){S.wire={pts:[pt],dir:q?q.ox!==0:null};S.mouse.gx=pt[0];S.mouse.gy=pt[1];hint('Wire — click to bend · click a pin or wire to finish · Esc cancels');drawOver()}
-function finishWire(path){const pts=normPts(path);S.wire=null;if(pts)mutate(()=>S.M.wires.push({pts,net:''}));else draw();drawOver();if(S.tool!=='wire')hint('Select tool')}
+function finishWire(path){const pts=normPts(path);S.wire=null;if(pts)mutate(()=>S.M.wires.push({pts,net:'',awg:20}));else draw();drawOver();if(S.tool!=='wire')hint('Select tool')}
 function wireClick(gx,gy){const w=S.wire,last=w.pts[w.pts.length-1],path=wirePath();
   const hit=pinAt(gx*U,gy*U,6)||wireAtGrid(gx,gy);
   if(gx===last[0]&&gy===last[1]){if(w.pts.length>1)finishWire(w.pts);return}
