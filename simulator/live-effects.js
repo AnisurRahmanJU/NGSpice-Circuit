@@ -123,7 +123,7 @@
     if (rvR !== RS) {
       rvR = RS; let m = 0;
       RS.C.devs.forEach((d) => {
-        if (d.t !== 'V' || !d.s || /^vdmmoh/i.test(d.nm)) return;   /* the DMM ohm test source is not a circuit supply */
+        if (d.t !== 'V' || !d.s || /^vdmm(oh|co)/i.test(d.nm)) return;   /* the DMM ohm / wire-test source is not a circuit supply */
         let k = Math.abs(d.s.dc || 0); const w = d.s.w, a = w ? w.a.map((x) => Math.abs(x) || 0) : [];
         if (w) k = w.t === 'pwl' ? Math.max(0, ...a.filter((_, i) => i % 2)) : w.t === 'pulse' ? Math.max(a[0] || 0, a[1] || 0) : (a[0] || 0) + (a[1] || 0) * (w.t === 'noise' ? 3 : 1);
         m = Math.max(m, k);
@@ -177,12 +177,16 @@
     const m = D.mode(p), I = D.info[m]; if (!I || !I.kind) return blank;     /* dial on OFF: blank display */
     const d = dev(p.n); if (!d) return blank;
     const amps = I.kind === 'A' || I.kind === 'R';                            /* A and Ω read the current through the DMM's source element */
-    if (amps ? d.t !== 'V' : d.t !== 'R') return blank;                       /* name and element do not agree (edited by hand) */
+    if (I.kind === 'D' ? d.t !== 'I' : amps ? d.t !== 'V' : d.t !== 'R') return blank;   /* name and element do not agree (edited by hand); the diode test is a 1 mA current source */
     const V = (i) => (i < 0 ? 0 : x[i]), inst = amps ? (x[d.k] || 0) : V(d.a) - V(d.b), fr = frames();
     let v;
+    if (I.kind === 'D') {                                                     /* diode test: the voltage across the probes (forward voltage, OL when open / reversed) */
+      v = fr ? dmmStat(p, d, fr, false).mean : inst;
+      return D.format(m, v, false, p);
+    }
     if (I.kind === 'R') {                                                     /* ohms: R = test voltage / test current (open circuit = OL) */
       const vt = Math.abs((d.s && d.s.dc) || 0.4), i = Math.abs(fr ? dmmStat(p, d, fr, true).mean : inst);
-      return D.format(m, i < 1e-12 ? Infinity : vt / i);
+      return D.format(m, i < 1e-12 ? Infinity : vt / i, false, p);          /* p: the wire test (continuity) beeps for this part */
     }
     if (I.ac) {                                                               /* AC-coupled: a steady DC circuit reads 0 */
       const st = fr ? dmmStat(p, d, fr, amps) : null;
@@ -303,6 +307,7 @@
     }
     /* Ammeter / Voltmeter: 10000 A, DMM: 100 A through the meter = short circuit (the meter burns, fire + char, and stays open) */
     if (p.t === 'AM' || p.t === 'VM' || p.t === 'DMM') {
+      if (p.t === 'DMM' && window.DMM && /^(co|di)$/.test(window.DMM.mode(p))) return null;   /* wire test / diode test: the test current is limited (about 1 mA on a real meter), never a short circuit */
       const i = d.t === 'V' ? Math.abs(x[d.k] || 0) : Math.abs(V(d.a) - V(d.b)) * (d.g || 0);
       const lim = p.t === 'DMM' && window.DMM && window.DMM.maxA ? window.DMM.maxA() : LIM.meterI;   /* DMM: 100 A (real life), Ammeter / Voltmeter: 10000 A */
       return i >= lim ? { r: i / lim, m: 'Short circuit: ' + NAME[p.t] + ' has to pass ' + fm(i, 'A') + ' (limit ' + lim + ' A)' } : null;
