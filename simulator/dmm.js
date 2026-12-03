@@ -116,14 +116,23 @@
   /* ---------- DIODE TEST (1 mA test current, 3 V open-circuit limit) and WIRE TEST (continuity, beeper) ---------- */
   const DIODE_MAX = 3.0;                                                        /* above 3 V (open, reversed diode) the meter shows OL */
   let BEEP_OHM = 30, BEEP_ON = true;                                            /* the beeper sounds at or below 30 ohm */
+  /* The test source of the Ω / wire-test positions has a small INTERNAL resistance (a real meter limits its test current), so a bare wire (0 ohm) across
+     the probes is NOT a loop of ideal voltage sources: no short circuit, no burn, the reading is 0.0 ohm and the meter beeps.  live-effects.js puts R_INT in
+     series with VDMMOH / VDMMCO in the netlist and subtracts it from the reading (rOhm below). */
+  const R_INT = 1;
+  const rOhm = (vt, i) => {
+    if (!(i > 1e-12)) return Infinity;                                          /* open circuit: OL, no beep */
+    if (i > (vt / R_INT) * 1.01) return Infinity;                               /* more current than the meter's own test source can give = the circuit is powered: no valid reading, no beep */
+    return Math.max(0, vt / i - R_INT);                                         /* never negative */
+  };
   const beepOhm = () => BEEP_OHM;
   function fmtDiode(v) {
     if (isNaN(v) || !isFinite(v) || v < -0.0005 || v > DIODE_MAX) return { t: 'OL', u: 'V' };
     return { t: Math.max(0, v).toFixed(3), u: 'V' };
   }
   function fmtCont(v, p) {
-    const ok = !isNaN(v) && isFinite(v) && v >= 0 && v <= BEEP_OHM * 1.002;      /* closed circuit: beep */
-    if (p) beepSet(p.id, ok);
+    const ok = !isNaN(v) && isFinite(v) && v >= 0 && v <= BEEP_OHM * 1.002;      /* closed circuit (good wire): beep; open, OL or above 30 ohm: silent */
+    if (p) { if (ok) beepSet(p.id, true); else beepOff(p.id); }
     if (isNaN(v) || !isFinite(v) || v > 400 * 1.002) return { t: 'OL', u: 'Ω' };   /* the continuity range is 400.0 ohm */
     return { t: (v < 0.05 ? 0 : v).toFixed(1), u: 'Ω' };
   }
@@ -179,6 +188,10 @@
     const c = BEEP.get(id) || { at: 0, on: false }; c.at = performance.now(); BEEP.set(id, c);
     if (c.on !== !!on) { c.on = !!on; beepWaves(id, c.on); }
     beepSound();
+  }
+  function beepOff(id) {                                                       /* not a good wire: switch the beep off at once (do not wait for the 250 ms time-out) */
+    const c = BEEP.get(id); if (!c) return;
+    c.at = performance.now(); if (c.on) { c.on = false; beepWaves(id, false); beepSound(); }
   }
   function beepSound() {
     let any = false; BEEP.forEach((c) => { if (c.on) any = true; });
@@ -561,5 +574,5 @@
 
   defs();
   window.DMM = { modes: MODES, info: INFO, mode: modeOf, format, setMode, draw: drawDMM, setRange, maxA, acLive, setAcView, acView: () => ACVIEW, get range() { return RANGE; },
-    setAcSpeed, acMs, setBeep, beepOhm, beeping, diode: (p, v) => format('di', v, false, p), setBeepOhm: (r) => { if (r > 0) BEEP_OHM = r; } };
+    setAcSpeed, acMs, setBeep, beepOhm, beeping, diode: (p, v) => format('di', v, false, p), setBeepOhm: (r) => { if (r > 0) BEEP_OHM = r; }, rInt: R_INT, rOhm, beepOff };
 })();

@@ -7,6 +7,34 @@
 (function () {
   'use strict';
   const KIND = { BULB: 'b', FAN: 'f', LED: 'l', AM: 'a', VM: 'v', DMM: 'd' }, vals = new Map();
+
+  /* ---------- DMM test source (Ω / wire test): a bare wire across the probes must read 0 ohm and BEEP, not short-circuit / burn the meter ----------
+     VDMMOH / VDMMCO (0.4 V) is the meter's own test source, not a circuit supply.  A wire across the probes made a loop of ideal voltage sources only
+     (no resistance): shortCircuit() reported it, the solver refused the circuit and the DMM burned.  A real meter limits its test current, so
+     (1) the netlist gets DMM.rInt (1 ohm) in series with the test source (dmm.js subtracts it from the reading) and
+     (2) the short-circuit finder ignores that test source.  Real sources (battery, generator ...) are still checked as before. */
+  const isTest = (e) => e && e.k === 'V' && /^vdmm(oh|co)/i.test(String(e.n));
+  const F0 = window.flatten, SC0 = window.shortCircuit;
+  if (typeof F0 === 'function') {
+    window.flatten = function (M, out) {
+      const F = F0(M, out), ri = window.DMM && window.DMM.rInt;
+      if (!ri || !F || !F.els || !F.els.some(isTest)) return F;
+      const els = [];
+      F.els.forEach((e) => {
+        if (!isTest(e)) { els.push(e); return; }
+        const mid = 'dmmint_' + String(e.n).toLowerCase();                    /* internal node between the test source and the black probe */
+        els.push(Object.assign({}, e, { pins: [e.pins[0], mid] }));
+        els.push({ k: 'R', n: 'RINT_' + e.n, pins: [mid, e.pins[1]], val: String(ri), tail: String(ri), nodes: [mid, e.pins[1]], np: 2 });
+      });
+      return Object.assign({}, F, { els });
+    };
+  }
+  if (typeof SC0 === 'function') {
+    window.shortCircuit = function (P) {
+      if (!P || !P.els || !P.els.some(isTest)) return SC0(P);
+      return SC0(Object.assign({}, P, { els: P.els.filter((e) => !isTest(e)) }));
+    };
+  }
   /* LED forward voltage by colour (V) at about 10 mA. Colour = word in the LED model name (RED_LED, BLUE_LED ...). */
   const VF = window.LED_VF = { red: 1.8, orange: 2.0, yellow: 2.1, amber: 2.1, green: 2.2, blue: 3.2, white: 3.2 };
   /* glow colour of the schematic LED by colour word (same palette as the realistic LED) */
@@ -186,7 +214,7 @@
     }
     if (I.kind === 'R') {                                                     /* ohms: R = test voltage / test current (open circuit = OL) */
       const vt = Math.abs((d.s && d.s.dc) || 0.4), i = Math.abs(fr ? dmmStat(p, d, fr, true).mean : inst);
-      return D.format(m, i < 1e-12 ? Infinity : vt / i, false, p);          /* p: the wire test (continuity) beeps for this part */
+      return D.format(m, D.rOhm ? D.rOhm(vt, i) : (i < 1e-12 ? Infinity : vt / i), false, p);   /* rOhm: minus the internal test resistance; open = OL. p: the wire test (continuity) beeps for this part only when the wire is good */
     }
     if (I.ac) {                                                               /* AC-coupled: a steady DC circuit reads 0 */
       const st = fr ? dmmStat(p, d, fr, amps) : null;
