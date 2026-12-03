@@ -312,6 +312,8 @@
     g += `<path d="${FP}" fill="#17191d" stroke="#050607" stroke-width="1.2" stroke-linejoin="round"/>`;
     /* brand badge (red) top left, model top right */
     g += `<rect x="-31" y="-72.5" width="19" height="6" rx="1.2" fill="#d62828"/>` + tx(-21.5, -68, BRAND, 4.2, '#ffffff', { b: 1 });
+    /* subtle engraved maker's mark between the UNI-T brand and UT33 model */
+    g += tx(7, -68, '© ANIS', 3.7, '#c7ccd3', { b: 1 });
     g += tx(28, -68, MODEL, 4.6, '#e6e9ee', { a: 'end', b: 1 });
     /* backlight glow spilling out of the window */
     if (lit) g += '<rect x="-40" y="-72" width="80" height="52" rx="12" fill="url(#dmm-glow)" stroke="none"/>';
