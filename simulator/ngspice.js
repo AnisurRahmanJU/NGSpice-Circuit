@@ -547,10 +547,17 @@ function extract(M){
   M.parts.forEach(p=>partPins(p).forEach(q=>{const k=K(q.x,q.y);add(k);pts.add(k);pins.push([p,q,k]);
     if(p.t==='GND')uni(k,'L:0');else if(p.t==='LBL'){const nm=(p.v||'').trim().toLowerCase();uni(k,'L:'+(nm==='gnd'||nm===''?'0':nm))}}));
   M.wires.forEach(w=>{w.pts.forEach(q=>{const k=K(q[0],q[1]);add(k);pts.add(k)});for(let i=0;i+1<w.pts.length;i++)segs.push({a:w.pts[i],b:w.pts[i+1],w})});
-  segs.forEach(s=>uni(K(s.a[0],s.a[1]),K(s.b[0],s.b[1])));
+  const wireRes=[];
+  segs.forEach(s=>{if(s.w.awg==null)uni(K(s.a[0],s.a[1]),K(s.b[0],s.b[1]));});
   const P=[...pts].map(k=>{const[x,y]=k.split(',').map(Number);return[x,y,k]});
   segs.forEach(s=>{const[x1,y1]=s.a,[x2,y2]=s.b,h=y1===y2,v=x1===x2;if(!h&&!v)return;const xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2);
-    for(const[x,y,k]of P)if(x>=xa&&x<=xb&&y>=ya&&y<=yb&&(h?y===y1:x===x1))uni(k,K(x1,y1))});
+    const on=P.filter(([x,y])=>x>=xa&&x<=xb&&y>=ya&&y<=yb&&(h?y===y1:x===x1));
+    on.sort((a,b)=>(a[0]-x1)*(x2-x1)+(a[1]-y1)*(y2-y1)-((b[0]-x1)*(x2-x1)+(b[1]-y1)*(y2-y1)));
+    if(s.w.awg==null){on.forEach(([, ,k])=>uni(k,K(x1,y1)));}
+    else{const area=window.WIRE_AWG&&window.WIRE_AWG[Number(s.w.awg)];
+      if(area>0)for(let i=0;i+1<on.length;i++){const a=on[i],b=on[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1])*(window.WIRE_MM_PER_GRID||10)/1000;
+        if(len>0)wireRes.push({a:a[2],b:b[2],ohm:0.017241*len/area});}}
+  });
   const G=new Map(),g=r=>{if(!G.has(r))G.set(r,{hint:'',lbl:'',gnd:false});return G.get(r)};
   par.forEach((_,k)=>{if(k.startsWith('L:')){const o=g(find(k));if(k==='L:0')o.gnd=true;else if(!o.lbl)o.lbl=k.slice(2)}});
   M.wires.forEach(w=>{if(w.net&&w.pts.length){const o=g(find(K(w.pts[0][0],w.pts[0][1])));if(!o.hint)o.hint=w.net}});
@@ -560,7 +567,8 @@ function extract(M){
   roots.forEach(r=>{if(name.has(r))return;const o=g(r);if(o.hint&&!used.has(o.hint)){name.set(r,o.hint);used.add(o.hint)}});
   roots.forEach(r=>{if(name.has(r))return;let n;do n='n'+(++ai);while(used.has(n));name.set(r,n);used.add(n)});
   const pin={};pins.forEach(([p,q,k])=>{pin[p.id+'.'+q.name]=name.get(find(k))});
-  return{pin,segs:segs.map(s=>({a:s.a,b:s.b,w:s.w,net:name.get(find(K(s.a[0],s.a[1])))})),net:k=>name.get(find(k))}}
+  const resistors=wireRes.map((r,i)=>({name:'RWIRE'+(i+1),a:name.get(find(r.a)),b:name.get(find(r.b)),ohm:r.ohm}));
+  return{pin,resistors,segs:segs.map(s=>({a:s.a,b:s.b,w:s.w,net:name.get(find(K(s.a[0],s.a[1])))})),net:k=>name.get(find(k))}}
 function genNetlist(M){
   const X=extract(M),L=['.title '+(String(M.title||'').replace(/\s+/g,' ').trim()||'Circuit')],N=M.notes||[],nt=k=>N.filter(n=>n.at===k).map(n=>n.t);L.push(...nt('head'));
   M.parts.forEach(p=>{const S=SYMS[p.t];if(!S.pre)return;const g=n=>X.pin[p.id+'.'+n];let s;
@@ -570,6 +578,7 @@ function genNetlist(M){
       case'X':s=`${p.n} ${S.order.map(g).join(' ')} ${p.v}`;break;
       case'BOX':s=`${p.n} ${Array.from({length:p.np||2},(_,i)=>g(String(i+1))).join(' ')} ${p.v}`;break}
     L.push(...nt('el:'+String(p.n).toLowerCase()),s.replace(/\s+/g,' ').trim())});
+  if(X.resistors)X.resistors.forEach(r=>L.push(`${r.name} ${r.a} ${r.b} ${spiceVal(String(r.ohm))}`));
   return L.concat((M.dirs.length?M.dirs:['.op']).flatMap(d=>[...nt('d:'+nk(d.split('\n')[0])),d]),libFor(M.parts.filter(p=>SYMS[p.t].order).map(p=>p.v),M.dirs),nt('end'),['.end']).join('\n')}
 /* ---- netlist → part types ---- */
 function modsOf(P){const m={};P.dirs.forEach(d=>{const r=/^\.model\s+(\S+)\s+(\w+)\s*\(?(.*)/i.exec(d);if(r)m[r[1].toLowerCase()]={type:r[2].toLowerCase(),raw:r[3].toLowerCase()}});return m}
@@ -987,6 +996,7 @@ function dropAutoModel(M,p,old){const D=SYMS[p.t];if(!D||!D.mdl||!old)return;con
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp('^\\.model\\s+'+esc(old)+'\\s+'+esc(D.mdl)+'\\s*$','i');
   const i=M.dirs.findIndex(d=>re.test(d.trim()));if(i>=0)M.dirs.splice(i,1)}
 function mutate(fn,key,keep){const now=Date.now();if(!(key&&key===S.lastKey&&now-S.lastT<900)){S.hist.push(JSON.stringify(S.M));if(S.hist.length>120)S.hist.shift()}S.fut=[];S.lastKey=key||'';S.lastT=now;fn();afterEdit(keep)}
+window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg>=10&&awg<=30)S.selW.awg=awg;else delete S.selW.awg;},'wire-awg');needRun();}};
 /* ---------- automatic initial conditions (.ic) ----------
    * every capacitor gets a start voltage:  .ic v(node)=value
        value = the capacitor's own IC= if it has one;
@@ -1285,7 +1295,7 @@ const BZ=(()=>{
 {const b=document.getElementById('bSound');if(b){const ic=()=>{b.innerHTML=BZ.muted?'<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i><span class="snd"> Muted</span>':'<i class="fa-solid fa-volume-high" aria-hidden="true"></i><span class="snd"> Sound</span>';b.setAttribute('aria-pressed',BZ.muted?'true':'false')};ic();b.onclick=()=>{BZ.mute(!BZ.muted);ic()}}}
 function codePreview(){const c=$('#fCode'),p=S.M.parts.find(q=>S.sel.has(q.id));if(c&&p)c.textContent=lineOf(p)}
 function inspect(){const P=$('#pProp'),ids=[...S.sel],M=S.M;
-  if(S.selW){const n=S.selW.net||'';P.innerHTML=`<div class="ph"><div><b>Wire</b><small>${S.selW.pts.length-1} segment(s)</small></div></div><div class="field">Net name<input value="${esc(n)}" disabled></div><div class="row">${RES&&RES.tr&&RES.tr.some(t=>t.name==='v('+n+')')?'<button id="bProbe">Plot v('+esc(n)+')</button>':''}<button id="bDelW">Delete wire</button></div><p class="hint">Net names come from your netlist. Add a <b>Net label</b> part to name a net yourself.</p>`;return}
+  if(S.selW){const n=S.selW.net||'';P.innerHTML=`<div class="ph"><div><b>Wire</b><small>${S.selW.pts.length-1} segment(s)</small></div></div><div class="field">Net name<input value="${esc(n)}" disabled></div>${window.wirePropertiesHTML?window.wirePropertiesHTML(S.selW):''}<div class="row">${RES&&RES.tr&&RES.tr.some(t=>t.name==='v('+n+')')?'<button id="bProbe">Plot v('+esc(n)+')</button>':''}<button id="bDelW">Delete wire</button></div><p class="hint">Net names come from your netlist. Add a <b>Net label</b> part to name a net yourself.</p>`;return}
   if(!ids.length){P.innerHTML=`<div class="field">Circuit title<input id="fTitle" value="${esc(M.title||'')}"></div>
     ${S.desc?`<p class="hint" style="margin:0 0 12px">${esc(S.desc)}</p>`:''}
     <div class="empty"><h3>Nothing selected</h3>Click a part to edit its properties.<br>Changes are written to the NGspice netlist instantly.</div>`;return}
