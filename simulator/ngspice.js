@@ -548,15 +548,14 @@ function extract(M){
     if(p.t==='GND')uni(k,'L:0');else if(p.t==='LBL'){const nm=(p.v||'').trim().toLowerCase();uni(k,'L:'+(nm==='gnd'||nm===''?'0':nm))}}));
   M.wires.forEach(w=>{w.pts.forEach(q=>{const k=K(q[0],q[1]);add(k);pts.add(k)});for(let i=0;i+1<w.pts.length;i++)segs.push({a:w.pts[i],b:w.pts[i+1],w})});
   const wireRes=[];
-  segs.forEach(s=>{if(Number(s.w.awg===undefined?20:s.w.awg)===0)uni(K(s.a[0],s.a[1]),K(s.b[0],s.b[1]));});
+  /* Every wire has physical resistance; missing or legacy ideal-gauge values default to AWG 20. */
   const P=[...pts].map(k=>{const[x,y]=k.split(',').map(Number);return[x,y,k]});
   segs.forEach(s=>{const[x1,y1]=s.a,[x2,y2]=s.b,h=y1===y2,v=x1===x2;if(!h&&!v)return;const xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2);
     const on=P.filter(([x,y])=>x>=xa&&x<=xb&&y>=ya&&y<=yb&&(h?y===y1:x===x1));
     on.sort((a,b)=>(a[0]-x1)*(x2-x1)+(a[1]-y1)*(y2-y1)-((b[0]-x1)*(x2-x1)+(b[1]-y1)*(y2-y1)));
-    if(s.w.awg==null){on.forEach(([, ,k])=>uni(k,K(x1,y1)));}
-    else{const area=window.WIRE_AWG&&window.WIRE_AWG[Number(s.w.awg)];
-      if(area>0)for(let i=0;i+1<on.length;i++){const a=on[i],b=on[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1])*(window.WIRE_MM_PER_GRID||10)/1000;
-        if(len>0)wireRes.push({a:a[2],b:b[2],ohm:0.0168*len/area});}}
+    {const raw=Number(s.w.awg==null?20:s.w.awg),awg=(raw>=10&&raw<=30)?raw:(window.WIRE_DEFAULT_AWG||20),perM=window.WIRE_OHM_PER_M&&window.WIRE_OHM_PER_M[awg];
+      if(perM>0)for(let i=0;i+1<on.length;i++){const a=on[i],b=on[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1])*(window.WIRE_MM_PER_GRID||10)/1000;
+        if(len>0)wireRes.push({a:a[2],b:b[2],ohm:perM*len});}}
   });
   const G=new Map(),g=r=>{if(!G.has(r))G.set(r,{hint:'',lbl:'',gnd:false});return G.get(r)};
   par.forEach((_,k)=>{if(k.startsWith('L:')){const o=g(find(k));if(k==='L:0')o.gnd=true;else if(!o.lbl)o.lbl=k.slice(2)}});
@@ -997,7 +996,7 @@ function dropAutoModel(M,p,old){const D=SYMS[p.t];if(!D||!D.mdl||!old)return;con
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp('^\\.model\\s+'+esc(old)+'\\s+'+esc(D.mdl)+'\\s*$','i');
   const i=M.dirs.findIndex(d=>re.test(d.trim()));if(i>=0)M.dirs.splice(i,1)}
 function mutate(fn,key,keep){const now=Date.now();if(!(key&&key===S.lastKey&&now-S.lastT<900)){S.hist.push(JSON.stringify(S.M));if(S.hist.length>120)S.hist.shift()}S.fut=[];S.lastKey=key||'';S.lastT=now;fn();afterEdit(keep)}
-window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg===0)S.selW.awg=0;else if(awg>=10&&awg<=30)S.selW.awg=awg;else S.selW.awg=20;},'wire-awg');needRun();}};
+window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg>=10&&awg<=30)S.selW.awg=awg;else S.selW.awg=window.WIRE_DEFAULT_AWG||20;},'wire-awg');needRun();}};
 /* ---------- automatic initial conditions (.ic) ----------
    * every capacitor gets a start voltage:  .ic v(node)=value
        value = the capacitor's own IC= if it has one;

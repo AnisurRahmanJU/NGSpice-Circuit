@@ -8,11 +8,9 @@
   'use strict';
   const KIND = { BULB: 'b', FAN: 'f', LED: 'l', AM: 'a', VM: 'v', DMM: 'd' }, vals = new Map();
 
-  /* ---------- DMM test source (Ω / wire test): a bare wire across the probes must read 0 ohm and BEEP, not short-circuit / burn the meter ----------
-     VDMMOH / VDMMCO (0.4 V) is the meter's own test source, not a circuit supply.  A wire across the probes made a loop of ideal voltage sources only
-     (no resistance): shortCircuit() reported it, the solver refused the circuit and the DMM burned.  A real meter limits its test current, so
-     (1) the netlist gets DMM.rInt (1 ohm) in series with the test source (dmm.js subtracts it from the reading) and
-     (2) the short-circuit finder ignores that test source.  Real sources (battery, generator ...) are still checked as before. */
+  /* ---------- DMM resistance / continuity test ----------
+     The 0.4 V meter source is isolated with its 1 Ω internal resistance. Physical AWG wire resistors remain in
+     the probe-to-probe path, so the DMM current reports their resistance after DMM.rOhm subtracts only R_INT. */
   const isTest = (e) => e && e.k === 'V' && /^vdmm(oh|co)/i.test(String(e.n));
   const F0 = window.flatten, SC0 = window.shortCircuit;
   if (typeof F0 === 'function') {
@@ -214,7 +212,8 @@
     }
     if (I.kind === 'R') {                                                     /* ohms: R = test voltage / test current (open circuit = OL) */
       const vt = Math.abs((d.s && d.s.dc) || 0.4), i = Math.abs(fr ? dmmStat(p, d, fr, true).mean : inst);
-      return D.format(m, D.rOhm ? D.rOhm(vt, i) : (i < 1e-12 ? Infinity : vt / i), false, p);   /* rOhm: minus the internal test resistance; open = OL. p: the wire test (continuity) beeps for this part only when the wire is good */
+      const measured = D.rOhm ? D.rOhm(vt, i) : (i < 1e-12 ? Infinity : vt / i);
+      return D.format(m, measured, false, p);   /* Includes the AWG wire resistance in the probe-to-probe path; open = OL. */
     }
     if (I.ac) {                                                               /* AC-coupled: a steady DC circuit reads 0 */
       const st = fr ? dmmStat(p, d, fr, amps) : null;

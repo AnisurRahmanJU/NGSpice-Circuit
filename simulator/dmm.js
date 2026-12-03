@@ -88,11 +88,11 @@
        DC volts   400.0 mV / 4.000 V / 40.00 V / 400.0 V / 1000 V        above 1000 V -> OL (1001 V shows OL)
        AC volts   400.0 V / 1000 V (true RMS)                            above 1000 V -> OL
        Current    400.0 uA / 4.000 mA / 40.00 mA / 400.0 mA / 10.00 A    above 10 A   -> OL,  100 A or more -> SHORT (the meter is shorted / fuse blows)
-       Resistance 400.0 ohm / 4.000 k / 40.00 k / 400.0 k / 4.000 M / 40.00 M   above 40 Mohm or open -> OL */
+       Resistance 400.0 mΩ / 4.000 Ω / 40.00 Ω / 400.0 Ω / 4.000 k / 40.00 k / 400.0 k / 4.000 M / 40.00 M   above 40 Mohm or open -> OL */
   const REAL = {
     V:  [[0.4, 1e-3, 1, 'mV'], [4, 1, 3, 'V'], [40, 1, 2, 'V'], [400, 1, 1, 'V'], [1000, 1, 0, 'V']],
     VA: [[400, 1, 1, 'V'], [1000, 1, 0, 'V']],
-    R:  [[400, 1, 1, 'Ω'], [4e3, 1e3, 3, 'kΩ'], [40e3, 1e3, 2, 'kΩ'], [400e3, 1e3, 1, 'kΩ'], [4e6, 1e6, 3, 'MΩ'], [40e6, 1e6, 2, 'MΩ']],
+    R:  [[0.4, 1e-3, 1, 'mΩ'], [4, 1, 3, 'Ω'], [40, 1, 2, 'Ω'], [400, 1, 1, 'Ω'], [4e3, 1e3, 3, 'kΩ'], [40e3, 1e3, 2, 'kΩ'], [400e3, 1e3, 1, 'kΩ'], [4e6, 1e6, 3, 'MΩ'], [40e6, 1e6, 2, 'MΩ']],
     A:  [[400e-6, 1e-6, 1, 'µA'], [4e-3, 1e-3, 3, 'mA'], [40e-3, 1e-3, 2, 'mA'], [400e-3, 1e-3, 1, 'mA'], [10, 1, 2, 'A']]
   };
   const SHORT_A = 100;                                                         /* real DMM: 100 A through the meter = short circuit */
@@ -116,9 +116,8 @@
   /* ---------- DIODE TEST (1 mA test current, 3 V open-circuit limit) and WIRE TEST (continuity, beeper) ---------- */
   const DIODE_MAX = 3.0;                                                        /* above 3 V (open, reversed diode) the meter shows OL */
   let BEEP_OHM = 30, BEEP_ON = true;                                            /* the beeper sounds at or below 30 ohm */
-  /* The test source of the Ω / wire-test positions has a small INTERNAL resistance (a real meter limits its test current), so a bare wire (0 ohm) across
-     the probes is NOT a loop of ideal voltage sources: no short circuit, no burn, the reading is 0.0 ohm and the meter beeps.  live-effects.js puts R_INT in
-     series with VDMMOH / VDMMCO in the netlist and subtracts it from the reading (rOhm below). */
+  /* The test source of the Ω / wire-test positions has a small INTERNAL resistance, so measuring a low-ohm copper wire is stable. live-effects.js puts
+     R_INT in series with VDMMOH / VDMMCO; rOhm subtracts that internal resistance and leaves the actual measured wire / circuit resistance. */
   const R_INT = 1;
   const rOhm = (vt, i) => {
     if (!(i > 1e-12)) return Infinity;                                          /* open circuit: OL, no beep */
@@ -134,7 +133,7 @@
     const ok = !isNaN(v) && isFinite(v) && v >= 0 && v <= BEEP_OHM * 1.002;      /* closed circuit (good wire): beep; open, OL or above 30 ohm: silent */
     if (p) { if (ok) beepSet(p.id, true); else beepOff(p.id); }
     if (isNaN(v) || !isFinite(v) || v > 400 * 1.002) return { t: 'OL', u: 'Ω' };   /* the continuity range is 400.0 ohm */
-    return { t: (v < 0.05 ? 0 : v).toFixed(1), u: 'Ω' };
+    return { t: (v < 1 ? v.toFixed(3) : v.toFixed(1)), u: 'Ω' };
   }
   const format = (mode, v, live, p) => (mode === 'di' ? fmtDiode(v) : mode === 'co' ? fmtCont(v, p) : (RANGE === 'ext' ? formatExt(mode, v) : formatReal(mode, v, live)));
   const setRange = (r) => { RANGE = r === 'ext' ? 'ext' : 'real'; try { draw(); } catch (e) { /* ignore */ } };
