@@ -666,7 +666,9 @@ var DMMAPI=(function(){
     g += `<path d="${FP}" fill="#17191d" stroke="#050607" stroke-width="1.2" stroke-linejoin="round"/>`;
     /* Brand, centered maker's mark, and model across the top nameplate */
     g += `<rect x="-31" y="-72.5" width="19" height="6" rx="1.2" fill="#d62828"/>` + tx(-21.5, -68, BRAND, 4.2, '#ffffff', { b: 1 });
-    g += tx(3, -68, '© ANIS', 3.8, '#aeb1b9');
+    /* subtle recessed maker mark: dark lower edge + softly etched graphite lettering */
+    g += tx(1.5, -67.55, '@ANIS', 3.7, '#080a0d');
+    g += tx(1.5, -68, '@ANIS', 3.7, '#777e87');
     g += tx(28, -68, MODEL, 4.6, '#e6e9ee', { a: 'end', b: 1 });
     /* backlight glow spilling out of the window */
     if (lit) g += '<rect x="-40" y="-72" width="80" height="52" rx="12" fill="url(#dmm-glow)" stroke="none"/>';
