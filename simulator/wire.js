@@ -28,22 +28,25 @@
     return mm / 1000;
   };
   global.wireResistance = function (wire) {
-    const raw = Number(wire && wire.awg != null ? wire.awg : DEFAULT_AWG);
-    const awg = raw >= 10 && raw <= 30 ? raw : DEFAULT_AWG;
-    const perM = OHM_PER_M[awg];
-    return perM == null ? 0 : perM * global.wireLengthM(wire);
+    /* No AWG selected = ideal wire. A physical resistance is enabled only
+       when the user explicitly chooses a gauge in Wire Properties. */
+    if (!wire || wire.awg == null) return 0;
+    const raw = Number(wire.awg);
+    const awg = raw >= 10 && raw <= 30 ? raw : null;
+    const perM = awg == null ? 0 : OHM_PER_M[awg];
+    return perM ? perM * global.wireLengthM(wire) : 0;
   };
   global.wirePropertiesHTML = function (wire) {
-    const rawSelected = Number(wire && wire.awg != null ? wire.awg : DEFAULT_AWG);
-    const selected = rawSelected >= 10 && rawSelected <= 30 ? rawSelected : DEFAULT_AWG;
-    const options = [];
+    const rawSelected = wire && wire.awg != null ? Number(wire.awg) : 0;
+    const selected = rawSelected >= 10 && rawSelected <= 30 ? rawSelected : 0;
+    const options = ['<option value="0" '+(selected===0?'selected':'')+'>Ideal connection (0 Ω)</option>'];
     Object.keys(AREA_MM2).map(Number).sort((a,b)=>a-b).forEach(awg => {
       const area = AREA_MM2[awg];
       options.push(`<option value="${awg}" ${selected===awg?'selected':''}>AWG ${awg} (${awg===30?'0.0509':area.toString()} mm² · ${OHM_PER_M[awg]} Ω/m)</option>`);
     });
     const length = global.wireLengthM(wire), resistance = global.wireResistance(wire);
     return `<div class="field">Wire gauge (AWG)<select id="wireAwg">${options.join('')}</select></div>
-      <p class="hint">Length: ${length.toFixed(3)} m · Resistance: <b>${resistance < 1 ? (resistance*1000).toFixed(3)+' mΩ' : resistance.toFixed(6)+' Ω'}</b><br>Choose an AWG value to enable physical wire resistance in NGSpice and DMM Ω / continuity measurements. Auto-routed example wires stay ideal until you assign a gauge. Grid scale: 10 mm per grid unit.</p>`;
+      <p class="hint">Length: ${length.toFixed(3)} m · Resistance: <b>${resistance < 1 ? (resistance*1000).toFixed(3)+' mΩ' : resistance.toFixed(6)+' Ω'}</b><br>New wires are ideal connections by default. Select AWG 10–30 to enable physical resistance in NGSpice and DMM Ω / continuity measurements. Grid scale: 10 mm per grid unit.</p>`;
   };
   document.addEventListener('change', function (event) {
     if (event.target && event.target.id === 'wireAwg') {

@@ -1004,7 +1004,7 @@ function dropAutoModel(M,p,old){const D=SYMS[p.t];if(!D||!D.mdl||!old)return;con
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp('^\\.model\\s+'+esc(old)+'\\s+'+esc(D.mdl)+'\\s*$','i');
   const i=M.dirs.findIndex(d=>re.test(d.trim()));if(i>=0)M.dirs.splice(i,1)}
 function mutate(fn,key,keep){const now=Date.now();if(!(key&&key===S.lastKey&&now-S.lastT<900)){S.hist.push(JSON.stringify(S.M));if(S.hist.length>120)S.hist.shift()}S.fut=[];S.lastKey=key||'';S.lastT=now;fn();afterEdit(keep)}
-window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg>=10&&awg<=30)S.selW.awg=awg;else S.selW.awg=window.WIRE_DEFAULT_AWG||20;},'wire-awg');needRun();}};
+window.WIRE_API={setAWG:function(value){if(!S.selW)return;const awg=Number(value);mutate(()=>{if(awg>=10&&awg<=30)S.selW.awg=awg;else delete S.selW.awg;},'wire-awg');needRun();}};
 /* ---------- automatic initial conditions (.ic) ----------
    * every capacitor gets a start voltage:  .ic v(node)=value
        value = the capacitor's own IC= if it has one;
@@ -1125,7 +1125,7 @@ function wireAt(wx,wy){let best=null,bd=6;S.M.wires.forEach(w=>{for(let i=0;i+1<
 const wireAtGrid=(gx,gy)=>S.M.wires.some(w=>{for(let i=0;i+1<w.pts.length;i++)if(segDist(gx*U,gy*U,w.pts[i],w.pts[i+1])<.5)return true;return false});
 /* ---------- wiring ---------- */
 function startWire(pt,q){S.wire={pts:[pt],dir:q?q.ox!==0:null};S.mouse.gx=pt[0];S.mouse.gy=pt[1];hint('Wire — click to bend · click a pin or wire to finish · Esc cancels');drawOver()}
-function finishWire(path){const pts=normPts(path);S.wire=null;if(pts)mutate(()=>S.M.wires.push({pts,net:'',awg:20}));else draw();drawOver();if(S.tool!=='wire')hint('Select tool')}
+function finishWire(path){const pts=normPts(path);S.wire=null;if(pts)mutate(()=>S.M.wires.push({pts,net:''}));else draw();drawOver();if(S.tool!=='wire')hint('Select tool')}
 function wireClick(gx,gy){const w=S.wire,last=w.pts[w.pts.length-1],path=wirePath();
   const hit=pinAt(gx*U,gy*U,6)||wireAtGrid(gx,gy);
   if(gx===last[0]&&gy===last[1]){if(w.pts.length>1)finishWire(w.pts);return}
