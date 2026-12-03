@@ -43,7 +43,7 @@
     });
     const length = global.wireLengthM(wire), resistance = global.wireResistance(wire);
     return `<div class="field">Wire gauge (AWG)<select id="wireAwg">${options.join('')}</select></div>
-      <p class="hint">Length: ${length.toFixed(3)} m · Resistance: <b>${resistance < 1 ? (resistance*1000).toFixed(3)+' mΩ' : resistance.toFixed(6)+' Ω'}</b><br>Resistance is included in the NGSpice netlist and can be measured with the DMM Ω / continuity modes. Grid scale: 10 mm per grid unit.</p>`;
+      <p class="hint">Length: ${length.toFixed(3)} m · Resistance: <b>${resistance < 1 ? (resistance*1000).toFixed(3)+' mΩ' : resistance.toFixed(6)+' Ω'}</b><br>Choose an AWG value to enable physical wire resistance in NGSpice and DMM Ω / continuity measurements. Auto-routed example wires stay ideal until you assign a gauge. Grid scale: 10 mm per grid unit.</p>`;
   };
   document.addEventListener('change', function (event) {
     if (event.target && event.target.id === 'wireAwg') {
