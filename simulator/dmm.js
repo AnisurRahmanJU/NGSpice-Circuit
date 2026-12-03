@@ -10,11 +10,18 @@
         V=  (DC volts)     RDMMDV1  a b 10meg                         10 Mohm across the probes, reads V(red) - V(black)
         V~  (AC volts)     RDMMAV1  a b 10meg                         same, true-RMS of the AC part
         Ω   (resistance)   VDMMOH1  a b DC 0.4                        0.4 V test source, R = 0.4 V / test current (circuit must be unpowered)
+        •))) (wire test)   VDMMCO1  a b DC 0.4                        continuity: 0.4 V test source, shows R in ohm, BEEPS (sound + beep symbol on the LCD) at or below 30 ohm
+        ▷|  (diode test)   IDMMDI1  a b DC -1m                        1 mA test current source pushed out of the RED probe: shows the forward voltage (0.600 V ...), OL = open / reverse
         A=  (DC amps)      VDMMDA1  a b DC 0                          0 V series source, reads the current red -> black
         A~  (AC amps)      VDMMAA1  a b DC 0                          same, true-RMS of the AC part
 
    The mode is stored in the element NAME (RDMMDV1 / RDMMAV1 / VDMMDA1 / VDMMAA1 / RDMMOFF1), so a netlist typed by hand
    or loaded from a file turns back into a DMM with the dial in the right position.
+
+   DIODE TEST: red probe on the ANODE, black (COM) on the CATHODE.  Forward biased: the LCD shows the forward voltage (silicon diode about 0.5 - 0.7 V, LED about 1.6 - 3 V).
+   Reversed, open or above 3 V: OL.  The diode symbol (triangle + bar) is printed on the dial and shown on the LCD.
+   WIRE TEST (continuity): the beep symbol is printed on the dial and shown on the LCD; at or below DMM.beepOhm() (30 ohm) the meter BEEPS and the sound waves of the symbol light up.
+   Sound: DMM.setBeep(false) mutes it.   AC SPEED: the AC digits are refreshed slowly (DMM.acMs(), default 400 ms); DMM.setAcSpeed('slow' | 'medium' | 'fast') or the Inspector drop-down changes it.
 
    AC POSITIONS (V~ / A~) - CONTINUOUS VALUE CHANGE: while a transient runs, the LCD follows the source wave sample by sample, so the digits swing
    through POSITIVE, zero and NEGATIVE values (sine, square = pulse, triangle, sawtooth, noise, pwl ...).  The value shown is the AC-coupled
@@ -33,16 +40,18 @@
   if (typeof SYMS === 'undefined' || typeof S === 'undefined') return;     /* ngspice.js not loaded */
 
   const $id = (i) => document.getElementById(i);
-  const MODES = ['off', 'dv', 'av', 'oh', 'da', 'aa'];                           /* dial order, anticlockwise -> clockwise */
+  const MODES = ['off', 'dv', 'av', 'oh', 'co', 'di', 'da', 'aa'];                           /* dial order, anticlockwise -> clockwise */
   const INFO = {
-    off: { pre: 'RDMMOFF', v: '1G',     name: 'OFF',        lab: 'OFF', ang: -125, kind: '',  ac: false },
-    dv:  { pre: 'RDMMDV',  v: '10meg',  name: 'DC volts',   lab: 'V=',  ang: -75,  kind: 'V', ac: false },
-    av:  { pre: 'RDMMAV',  v: '10meg',  name: 'AC volts',   lab: 'V~',  ang: -25,  kind: 'V', ac: true  },
-    oh:  { pre: 'VDMMOH',  v: 'DC 0.4', name: 'Resistance', lab: 'Ω',   ang: 25,   kind: 'R', ac: false },
-    da:  { pre: 'VDMMDA',  v: 'DC 0',   name: 'DC amps',    lab: 'A=',  ang: 75,   kind: 'A', ac: false },
-    aa:  { pre: 'VDMMAA',  v: 'DC 0',   name: 'AC amps',    lab: 'A~',  ang: 125,  kind: 'A', ac: true  }
+    off: { pre: 'RDMMOFF', v: '1G',     name: 'OFF',                   lab: 'OFF',  ang: -125,   kind: '',  ac: false },
+    dv:  { pre: 'RDMMDV',  v: '10meg',  name: 'DC volts',              lab: 'V=',   ang: -89.3,  kind: 'V', ac: false },
+    av:  { pre: 'RDMMAV',  v: '10meg',  name: 'AC volts',              lab: 'V~',   ang: -53.6,  kind: 'V', ac: true  },
+    oh:  { pre: 'VDMMOH',  v: 'DC 0.4', name: 'Resistance',            lab: 'Ω',    ang: -17.9,  kind: 'R', ac: false },
+    co:  { pre: 'VDMMCO',  v: 'DC 0.4', name: 'Wire test (continuity)', lab: '•)))', ang: 17.9,  kind: 'R', ac: false },
+    di:  { pre: 'IDMMDI',  v: 'DC -1m', name: 'Diode test',            lab: '▷|',   ang: 53.6,   kind: 'D', ac: false },
+    da:  { pre: 'VDMMDA',  v: 'DC 0',   name: 'DC amps',               lab: 'A=',   ang: 89.3,   kind: 'A', ac: false },
+    aa:  { pre: 'VDMMAA',  v: 'DC 0',   name: 'AC amps',               lab: 'A~',   ang: 125,    kind: 'A', ac: true  }
   };
-  const NAME_RE = /^([rv])dmm(off|dv|av|oh|da|aa)(\d|_|$)/i;
+  const NAME_RE = /^([rvi])dmm(off|dv|av|oh|co|di|da|aa)(\d|_|$)/i;
   const modeOfName = (n) => { const m = NAME_RE.exec(String(n || '')); return m ? m[2].toLowerCase() : null; };
   /* mode of a part: the model field (kept by Duplicate / Undo) first, then the element name (netlist typed by hand) */
   const modeOf = (p) => (p && INFO[p.dm] ? p.dm : modeOfName(p && p.n)) || 'dv';
@@ -104,28 +113,85 @@
   }
   /* DMM.range: 'real' (default, handheld limits) or 'ext' (nA..kA, uV..MV, mohm..Mohm) */
   let RANGE = 'real';
-  const format = (mode, v, live) => (RANGE === 'ext' ? formatExt(mode, v) : formatReal(mode, v, live));
+  /* ---------- DIODE TEST (1 mA test current, 3 V open-circuit limit) and WIRE TEST (continuity, beeper) ---------- */
+  const DIODE_MAX = 3.0;                                                        /* above 3 V (open, reversed diode) the meter shows OL */
+  let BEEP_OHM = 30, BEEP_ON = true;                                            /* the beeper sounds at or below 30 ohm */
+  const beepOhm = () => BEEP_OHM;
+  function fmtDiode(v) {
+    if (isNaN(v) || !isFinite(v) || v < -0.0005 || v > DIODE_MAX) return { t: 'OL', u: 'V' };
+    return { t: Math.max(0, v).toFixed(3), u: 'V' };
+  }
+  function fmtCont(v, p) {
+    const ok = !isNaN(v) && isFinite(v) && v >= 0 && v <= BEEP_OHM * 1.002;      /* closed circuit: beep */
+    if (p) beepSet(p.id, ok);
+    if (isNaN(v) || !isFinite(v) || v > 400 * 1.002) return { t: 'OL', u: 'Ω' };   /* the continuity range is 400.0 ohm */
+    return { t: (v < 0.05 ? 0 : v).toFixed(1), u: 'Ω' };
+  }
+  const format = (mode, v, live, p) => (mode === 'di' ? fmtDiode(v) : mode === 'co' ? fmtCont(v, p) : (RANGE === 'ext' ? formatExt(mode, v) : formatReal(mode, v, live)));
   const setRange = (r) => { RANGE = r === 'ext' ? 'ext' : 'real'; try { draw(); } catch (e) { /* ignore */ } };
   const maxA = () => (RANGE === 'ext' ? 10000 : SHORT_A);                      /* current at which the DMM burns / shorts (live-effects.js) */
 
   /* ---------- AC positions: continuous (instantaneous) reading + RMS tag ----------
      acLive(p, mode, inst, rms) is called by live-effects.js every frame for V~ / A~:  inst = AC-coupled instantaneous value now (signed),
      rms = true RMS of the whole wave.  Returns the LCD text { t, u } and keeps the "RMS x.xxx V" text on the LCD up to date.
-     The digits are refreshed about 30 times per second so they stay readable while the wave swings. */
+     The digits are refreshed slowly (default every 400 ms, see AC_SPEED) so they stay readable while the wave swings. */
   let ACVIEW = 'live';                                                         /* 'live' = swinging wave (default), 'rms' = steady true-RMS reading */
   const setAcView = (v) => { ACVIEW = v === 'rms' ? 'rms' : 'live'; try { draw(); } catch (e) { /* ignore */ } };
+  /* AC_SPEED: how often the digits of V~ / A~ change.  slow = 400 ms (default), medium = 200 ms, fast = 33 ms (the old speed) */
+  const AC_SPEED = { slow: 400, medium: 200, fast: 33 };
+  let AC_MS = AC_SPEED.slow, AC_NAME = 'slow';
+  const setAcSpeed = (k) => { if (AC_SPEED[k]) { AC_NAME = k; AC_MS = AC_SPEED[k]; live.forEach((c) => { c.at = -1e9; }); } };
+  const acMs = () => AC_MS;
   const live = new Map(), RMSTXT = new Map();                                   /* part id -> { at, r } / RMS text */
   const rmsText = (mode, rms) => { const f = format(mode, Math.abs(rms), true); return f.t === 'OL' || f.t === 'SHORT' ? f.t : f.t + f.u; };
   function acLive(p, mode, inst, rms) {
     const now = performance.now(); let c = live.get(p.id);
     if (!c) { c = { at: -1e9, r: null }; live.set(p.id, c); }
-    if (!c.r || now - c.at >= 33) {
+    if (!c.r || now - c.at >= AC_MS) {
       c.at = now; c.r = format(mode, inst, true);
       const s = rmsText(mode, rms); RMSTXT.set(p.id, s);
       try { const el = document.querySelector('[data-role="dmmrms"][data-fx="' + p.id + '"]'); if (el && el.textContent !== s) el.textContent = s; } catch (e) { /* ignore */ }
     }
     return c.r;
   }
+
+  /* ---------- the beeper of the wire test: a real sound (Web Audio, ~2.7 kHz) + the sound waves of the beep symbol on the LCD ----------
+     beepSet(id, true) is called every frame by the reading (live-effects.js) while the resistance is at or below BEEP_OHM; when the calls stop
+     (dial turned, simulation stopped, probes removed) the sound is cut after 250 ms. */
+  const BEEP = new Map();                                                      /* part id -> { at: last call, on: sounding } */
+  let actx = null, aosc = null, again = null;
+  function audio() {
+    if (actx) return actx;
+    try {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      actx = new A(); aosc = actx.createOscillator(); again = actx.createGain();
+      aosc.type = 'square'; aosc.frequency.value = 2700; again.gain.value = 0;
+      const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+      aosc.connect(lp); lp.connect(again); again.connect(actx.destination); aosc.start();
+    } catch (e) { actx = null; }
+    return actx;
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { const c = audio(); if (c && c.state === 'suspended') c.resume(); }, true));   /* a click unlocks the browser audio */
+  function beepWaves(id, on) {
+    try { document.querySelectorAll('[data-role="dmmbeep"][data-fx="' + id + '"]').forEach((el) => el.setAttribute('opacity', on ? '1' : '.18')); } catch (e) { /* ignore */ }
+  }
+  function beepSet(id, on) {
+    const c = BEEP.get(id) || { at: 0, on: false }; c.at = performance.now(); BEEP.set(id, c);
+    if (c.on !== !!on) { c.on = !!on; beepWaves(id, c.on); }
+    beepSound();
+  }
+  function beepSound() {
+    let any = false; BEEP.forEach((c) => { if (c.on) any = true; });
+    const ctx = BEEP_ON && any ? audio() : actx;
+    if (ctx && again) again.gain.setTargetAtTime(BEEP_ON && any ? 0.05 : 0, ctx.currentTime, 0.01);
+  }
+  setInterval(() => {                                                          /* no call for 250 ms = the meter is not measuring any more */
+    const now = performance.now(); let ch = false;
+    BEEP.forEach((c, id) => { if (c.on && now - c.at > 250) { c.on = false; beepWaves(id, false); ch = true; } });
+    if (ch) beepSound();
+  }, 120);
+  const setBeep = (v) => { BEEP_ON = !!v; beepSound(); };
+  const beeping = (id) => { const c = BEEP.get(id); return !!(c && c.on); };
 
   /* ---------- drawing (local coordinates, 1 grid = 10 px, pins 2 grid units either side of the centre line) ---------- */
   const JX = { a10: -22, ma: 22, com: 0, vw: 22 }, JY = 54, DY = 16;    /* DY = dial centre; UT33C+ has 3 jacks: 10A | COM | VΩ mA */
@@ -142,8 +208,22 @@
     return s;
   }
 
+  /* symbols drawn with paths (no font needed): the diode (triangle + bar) and the beeper (speaker + sound waves), centred on (cx, cy), size s */
+  function symDiode(cx, cy, s, c) {
+    return `<path d="M${(cx - 2.4 * s).toFixed(2)} ${(cy - 2.4 * s).toFixed(2)}L${(cx + 1.7 * s).toFixed(2)} ${cy.toFixed(2)}L${(cx - 2.4 * s).toFixed(2)} ${(cy + 2.4 * s).toFixed(2)}Z" fill="${c}" stroke="${c}" stroke-width="${(0.35 * s).toFixed(2)}" stroke-linejoin="round"/>` +
+      `<path d="M${(cx + 2.4 * s).toFixed(2)} ${(cy - 2.7 * s).toFixed(2)}V${(cy + 2.7 * s).toFixed(2)}M${(cx - 4.3 * s).toFixed(2)} ${cy}H${(cx - 2.4 * s).toFixed(2)}M${(cx + 2.4 * s).toFixed(2)} ${cy}H${(cx + 4.3 * s).toFixed(2)}" fill="none" stroke="${c}" stroke-width="${(0.6 * s).toFixed(2)}" stroke-linecap="round"/>`;
+  }
+  function symBeep(cx, cy, s, c, o) {                                          /* o = { fx: part, on: waves lit } */
+    const X = (v) => (cx + v * s).toFixed(2), Y = (v) => (cy + v * s).toFixed(2);
+    let g = `<path d="M${X(-4.2)} ${Y(-1.3)}H${X(-2.6)}L${X(-0.2)} ${Y(-3.2)}V${Y(3.2)}L${X(-2.6)} ${Y(1.3)}H${X(-4.2)}Z" fill="${c}" stroke="${c}" stroke-width="${(0.25 * s).toFixed(2)}" stroke-linejoin="round"/>`;
+    const on = !o || o.on !== false, id = o && o.fx && o.fx.id ? ` data-fx="${o.fx.id}" data-role="dmmbeep"` : '';
+    g += `<g${id} opacity="${on ? 1 : 0.18}" fill="none" stroke="${c}" stroke-width="${(0.55 * s).toFixed(2)}" stroke-linecap="round">` +
+      `<path d="M${X(1.3)} ${Y(-1.6)}Q${X(2.6)} ${Y(0)} ${X(1.3)} ${Y(1.6)}"/><path d="M${X(2.5)} ${Y(-3)}Q${X(5)} ${Y(0)} ${X(2.5)} ${Y(3)}"/><path d="M${X(3.7)} ${Y(-4.3)}Q${X(7.4)} ${Y(0)} ${X(3.7)} ${Y(4.3)}"/></g>`;
+    return g;
+  }
+
   /* small printed legend around the dial (print only, like the photo): [text, angle] */
-  const LEGEND = [['400k', -100], ['40M', -50], ['400m', 0], ['4000m', 50], ['40', 100]];
+  const LEGEND = [['400k', -107], ['40M', -71.4], ['400m', 0], ['4000m', 71.4], ['40', 107]];   /* between the 8 working positions */
 
   function dial(mode) {
     const cx = 0, cy = DY, I = INFO[mode], R = 29.5;
@@ -155,7 +235,10 @@
     MODES.forEach((k) => {
       const a = INFO[k].ang * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), on = k === mode;
       g += `<line x1="${(cx + s * 20).toFixed(1)}" y1="${(cy + c * 20).toFixed(1)}" x2="${(cx + s * 24.5).toFixed(1)}" y2="${(cy + c * 24.5).toFixed(1)}" stroke="${on ? '#ffd23f' : '#d5dae1'}" stroke-width="1.4" stroke-linecap="round"/>`;
-      g += tx((cx + s * R).toFixed(1), (cy + c * R + 2).toFixed(1), INFO[k].lab, 6, on ? '#ffd23f' : '#e3e7ec', { b: 1 });
+      const lc = on ? '#ffd23f' : '#e3e7ec', lx = cx + s * R, ly = cy + c * R;
+      if (k === 'di') g += symDiode(lx, ly + 0.2, 0.95, lc);                    /* diode symbol on the dial */
+      else if (k === 'co') g += symBeep(lx - 1, ly + 0.2, 0.8, lc);              /* beep symbol on the dial */
+      else g += tx(lx.toFixed(1), (ly + 2).toFixed(1), INFO[k].lab, 6, lc, { b: 1 });
     });
     /* knob: black, knurled edge, big diagonal grip bar as pointer */
     g += `<circle cx="0" cy="${DY}" r="17.5" fill="url(#dmm-knob)" stroke="#000" stroke-width="1"/>`;
@@ -230,7 +313,9 @@
     g += `<text${held ? '' : fx(p, 'dmmu')} x="28.5" y="-56.6" text-anchor="end" font-size="5" font-weight="700" fill="${ink}" ${mono}>${esc(off ? '' : (shown.u || ''))}</text>`;
     if (!off) {
       g += tx(-27, -58, 'APO', 3.2, ink, { a: 'start', b: 1, m: 1 });
-      g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
+      if (mode === 'co') g += symBeep(-22.5, -54.6, 0.95, ink, { fx: p, on: beeping(p && p.id) });          /* wire test: beep symbol on the LCD (waves light up while it beeps) */
+      else if (mode === 'di') g += symDiode(-22.5, -54.6, 0.95, ink);                                       /* diode test: diode symbol on the LCD */
+      else g += tx(-27, -53, I.kind === 'R' ? 'Ω' : (I.ac ? 'AC' : 'DC'), 4.6, ink, { a: 'start', b: 1, m: 1 });
       g += tx(-27, -33.6, 'AUTO', 3.6, ink, { a: 'start', b: 1, m: 1 });
       if (held) g += tx(17, -57.6, 'H', 5, ink, { a: 'end', b: 1, m: 1 });                /* HOLD symbol on the LCD (moved right to leave room for the RMS tag) */
       if (I.ac) {
@@ -279,7 +364,7 @@
   if (typeof window.typeFor === 'function' && !window.typeFor.dmmHooked) {
     const base = window.typeFor;
     const t = function (e, mods) {
-      try { if ((e.k === 'R' || e.k === 'V') && NAME_RE.test(e.n) && NAME_RE.exec(e.n)[1].toUpperCase() === e.k) return 'DMM'; } catch (err) { /* fall through */ }
+      try { if ((e.k === 'R' || e.k === 'V' || e.k === 'I') && NAME_RE.test(e.n) && NAME_RE.exec(e.n)[1].toUpperCase() === e.k) return 'DMM'; } catch (err) { /* fall through */ }
       return base(e, mods);
     };
     t.dmmHooked = true; window.typeFor = t;
@@ -461,17 +546,20 @@
       const P = $id('pProp'), head = P.querySelector('.ph'), m = modeOf(p);
       const fv = $id('fV'); if (fv) { fv.readOnly = true; if (fv.parentNode) fv.parentNode.firstChild.textContent = 'Internal element (set by the dial)'; }
       const h = `<div class="field">Dial position<select id="dmmMode">${MODES.map((k) => `<option value="${k}" ${k === m ? 'selected' : ''}>${INFO[k].lab}  ${INFO[k].name}</option>`).join('')}</select></div>
-        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it; click the blue button (sun) to switch the LCD backlight on / off. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 40 MΩ). <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions (V~ / A~) show the wave sample by sample (positive, 0, negative: sine, square, triangle, sawtooth, noise) with the true RMS next to the RMS tag; choose <i>RMS value</i> below for a steady reading. OL = over-range (above 1000 V, 10 A or 40 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
+        <p class="hint">Red probe = pin 1 (+), black probe = COM. Click the dial on the canvas to turn it; click the blue button (sun) to switch the LCD backlight on / off. <b>V</b> positions put 10 MΩ across the probes (parallel, like a voltmeter); <b>Ω</b> applies a 0.4 V test voltage and reads R = 0.4 V / current: measure a resistor with the circuit <b>unpowered</b> (other sources falsify the reading; OL = open circuit or above 40 MΩ). <b>•)))</b> (wire test) applies 0.4 V and shows the resistance; at or below 30 Ω it <b>beeps</b> and the beep symbol lights up (probe a wire, a closed switch, a fuse). <b>▷|</b> (diode test) pushes 1 mA out of the red probe: red on the anode, black on the cathode shows the forward voltage (about 0.6 V for silicon, 1.6 - 3 V for an LED), reversed or open shows OL. <b>A</b> positions are a 0 V series element (in the path, like an ammeter). AC positions (V~ / A~) show the wave sample by sample (positive, 0, negative: sine, square, triangle, sawtooth, noise) with the true RMS next to the RMS tag; choose <i>RMS value</i> below for a steady reading. OL = over-range (above 1000 V, 10 A or 40 MΩ); at 100 A the DMM shows SHORT, short-circuits and burns. The DMM short-circuits and burns at 100 A.</p>`;
       const acSel = INFO[m].ac ? `<div class="field">AC display<select id="dmmAcView"><option value="live" ${ACVIEW === 'live' ? 'selected' : ''}>Live wave (+ / -)</option><option value="rms" ${ACVIEW === 'rms' ? 'selected' : ''}>RMS value (steady)</option></select></div>` : '';
-      if (head) head.insertAdjacentHTML('afterend', h + acSel);
+      const spSel = INFO[m].ac ? `<div class="field">AC digits speed<select id="dmmAcSpeed"><option value="slow" ${AC_NAME === 'slow' ? 'selected' : ''}>Slow (every 0.4 s)</option><option value="medium" ${AC_NAME === 'medium' ? 'selected' : ''}>Medium (every 0.2 s)</option><option value="fast" ${AC_NAME === 'fast' ? 'selected' : ''}>Fast (30 per second)</option></select></div>` : '';
+      if (head) head.insertAdjacentHTML('afterend', h + acSel + spSel);
     } catch (e) { /* inspector extras are optional */ }
   };
   $id('pProp').addEventListener('change', (e) => {
     if (e.target.id === 'dmmAcView') { setAcView(e.target.value); return; }
+    if (e.target.id === 'dmmAcSpeed') { setAcSpeed(e.target.value); return; }
     if (e.target.id !== 'dmmMode') return;
     const p = S.M.parts.find((q) => S.sel.has(q.id)); if (p && p.t === 'DMM') setMode(p, e.target.value);
   });
 
   defs();
-  window.DMM = { modes: MODES, info: INFO, mode: modeOf, format, setMode, draw: drawDMM, setRange, maxA, acLive, setAcView, acView: () => ACVIEW, get range() { return RANGE; } };
+  window.DMM = { modes: MODES, info: INFO, mode: modeOf, format, setMode, draw: drawDMM, setRange, maxA, acLive, setAcView, acView: () => ACVIEW, get range() { return RANGE; },
+    setAcSpeed, acMs, setBeep, beepOhm, beeping, diode: (p, v) => format('di', v, false, p), setBeepOhm: (r) => { if (r > 0) BEEP_OHM = r; } };
 })();
