@@ -7,15 +7,15 @@
         XDISP1 a b c d e f g dp com1 com2 SEG7CA | SEG7CC           common ANODE / common CATHODE display (COM = +  /  COM = -)
         XU1 clk rst vdd vss q0 ... q9 CD4017                        decade counter (one of ten outputs high, next one on every clock)
         XDEC1 i1 ... in a b c d e f g DEC7_<characters>            diode-matrix decoder:  input k high = character k on segment lines a ... g
-                                                                    DEC7_123456789 = digits 1-9, DEC7_ABCDEFGHI = letters A b C d E F G H I ...
+                                                                    DEC7_123456789 = digits 1-9, DEC7_ABCDEFGHI = letters A b C d E F G H I, DEC7_ABCDEFGHIJLNOPQRSTUV = letters A b C d E F G H I J L n O p q r S t U u ...
 
    Examples:
         191  Common anode display            8 switches, one per segment (a segment lights when its pin is pulled LOW)
         192  Common cathode display           8 switches, one per segment (a segment lights when its pin is driven HIGH)
         193  Resistors and switches: numbers 1-9      nine switches -> decoder -> 7 resistors -> display
         194  555 timer: numbers 1-9 change by themselves      555 clock -> CD4017 -> decoder -> display
-        195  Resistors and switches: letters A-I      nine switches -> decoder -> 7 resistors -> display
-        196  555 timer: letters A-I change by themselves
+        195  Resistors and switches: letters A-U      twenty switches -> decoder -> 7 resistors -> display
+        196  555 timer: letters A-U change by themselves      555 clock -> two CD4017 -> 20 switch-gates -> decoder -> display
         197  Common cathode: number + letter on two displays   one counter drives a number decoder AND a letter decoder (1 A, 2 b, 3 C ...)
         198  Real life: lift (elevator) floor indicator        G 1 2 3 4 5 and a floor-pass lamp
         199  Real life: pedestrian crossing countdown          9 ... 0 with a green WALK and a red STOP lamp
@@ -47,6 +47,19 @@
     SEG7D.decoder(name);
     var L = ['XDEC' + (pfx === 's' ? 1 : 2) + ' ' + ins.join(' ') + ' ' + SEG.map(function (s) { return pfx + s; }).join(' ') + ' ' + name];
     SEG.forEach(function (s, i) { L.push('R' + (first + i) + ' ' + pfx + s + ' ' + pins[i] + ' 220'); });
+    return L;
+  };
+  /* the 20-letter decoder  A b C d E F G H I J L n O p q r S t U u  (V in the name = small u) */
+  var ALPHA = 'DEC7_ABCDEFGHIJLNOPQRSTUV';
+  var RN = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'];                               /* outputs of counter 2 */
+  /* 20 switch gates: letter s (0 ... 19) is shown while counter 1 is on q(j) and counter 2 on r(r).  Counter 2 is clocked by q9, so it changes
+     when counter 1 enters q9:  steps 0-8 = (r0, q0-q8), step 9 = (r1, q9), steps 10-18 = (r1, q0-q8), step 19 = (r0, q9). */
+  var alphaGates = function () {
+    var L = [];
+    for (var n = 0; n < 20; n++) {
+      var r = (n >= 9 && n <= 18) ? 1 : 0, j = n < 9 ? n : n === 9 ? 9 : n < 19 ? n - 10 : 9;
+      L.push('S' + (n + 1) + ' r' + r + ' k' + (n + 1) + ' q' + j + ' 0 ANDSW');
+    }
     return L;
   };
   var PINS = SEG.slice();                                                                              /* a b c d e f g */
@@ -103,22 +116,26 @@
       'v(clk) v(q0) v(q8)'),
 
     /* ---------------------------------------------------------------- 195 */
-    E('Letters A-I with resistors and switches',
-      'The same circuit as the number selector, with a letter decoder (DEC A-I) in the middle: RSW1 = A, RSW2 = b, RSW3 = C, RSW4 = d, RSW5 = E, RSW6 = F, RSW7 = G, RSW8 = H, RSW9 = I. ' +
-      'A 7-segment display cannot draw every letter, so some are written in small letters (b and d) as on real equipment. Turn the power switch ON: RSW1 is closed and the display shows A (segments a, b, c, e, f, g). ' +
-      'Open RSW1 and close RSW5 for E, or RSW8 for H. The decoder inside is a diode matrix: each switch line has one diode to every segment line its letter needs, and the series resistors (220 ohm) set the segment current to about 9 mA. Plot v(sa), v(sg).',
-      ['* Letters A-I with resistors and switches'].concat(POWER, keys(9, 1),
-        decoder('DEC7_ABCDEFGHI', kn(9), 's', 1, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.op']),
+    E('Letters A-U with resistors and switches',
+      'The same circuit as the number selector, with a 20-letter decoder (DEC A-U) in the middle. The twenty switches RSW1 ... RSW20 write: A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, U, u ' +
+      '(RSW1 = A, RSW2 = b, RSW3 = C, RSW4 = d, RSW5 = E, RSW6 = F, RSW7 = G, RSW8 = H, RSW9 = I, RSW10 = J, RSW11 = L, RSW12 = n, RSW13 = O, RSW14 = p, RSW15 = q, RSW16 = r, RSW17 = S, RSW18 = t, RSW19 = U (capital, like a cup) and RSW20 = u (small, like a low cup)). ' +
+      'A 7-segment display cannot draw every letter, so some are written in small letters (b, d, n, p, q, r, t, u) as on real equipment. Turn the power switch ON: RSW1 is closed and the display shows A (segments a, b, c, e, f, g). ' +
+      'Open RSW1 and close RSW5 for E, RSW10 for J or RSW19 for U. The decoder inside is a diode matrix: each switch line has one diode to every segment line its letter needs, and the series resistors (220 ohm) set the segment current to about 9 mA. Plot v(sa), v(sg).',
+      ['* Letters A-U with resistors and switches'].concat(POWER, keys(20, 1),
+        decoder(ALPHA, kn(20), 's', 1, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.op']),
       'v(sa) v(sg)'),
 
     /* ---------------------------------------------------------------- 196 */
-    E('555 timer: letters A-I change automatically',
-      'The 555 + CD4017 counter of the number example, now with the letter decoder (DEC A-I). Q0 ... Q8 become A, b, C, d, E, F, G, H, I, and Q9 -> RST makes the counter repeat after nine steps. ' +
-      'Turn the power switch ON: the display writes the alphabet A, b, C, d, E, F, G, H, I (about 0.7 s per letter) and begins again. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.72 s: ' +
-      'make C1 smaller to speed it up. Plot v(clk), v(q0), v(q8).',
-      ['* 555 timer: letters A-I change automatically'].concat(POWER, clock('10k', '47k'), counter('q9'),
-        decoder('DEC7_ABCDEFGHI', QN.slice(0, 9), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 6.66 uic']),
-      'v(clk) v(q0) v(q8)'),
+    E('555 timer: letters A-U change automatically',
+      'One CD4017 has only ten outputs, so two of them make the 20 steps of the alphabet A b C d E F G H I J L n O p q r S t U u. The 555 clocks counter 1 (XU1, outputs q0 ... q9, ten steps). ' +
+      'Counter 2 (XU2, outputs r0 and r1, its output r2 is wired to RST so it counts only 2 steps) is clocked by q9 of counter 1 and so changes once in every ten steps. ' +
+      'Each letter needs one output of counter 1 AND one output of counter 2: a voltage-controlled switch (S1 ... S20) per letter passes r0 or r1 to the decoder input k1 ... k20 only while its q output is high. ' +
+      'The decoder (DEC A-U) turns k1 ... k20 into the segments and 7 resistors (220 ohm) feed a common cathode display. Turn the power switch ON: the display writes A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, U, u ' +
+      '(about 0.5 s per letter) and begins again after the 20th letter. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.53 s: make C1 smaller to speed it up. Plot v(clk), v(q9), v(r1).',
+      ['* 555 timer: letters A-U change automatically'].concat(POWER, clock('10k', '33k'), counter('0'),
+        ['XU2 q9 r2 vcc 0 ' + RN.join(' ') + ' CD4017'], alphaGates(), ['.model ANDSW SW(Vt=2.5 Vh=0.5 Ron=10 Roff=1G)'],
+        decoder(ALPHA, kn(20), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 10.6 uic']),
+      'v(clk) v(q9) v(r1)'),
 
     /* ---------------------------------------------------------------- 197 */
     E('Common cathode: number and letter together (1A 2b 3C ...)',

@@ -39,6 +39,7 @@
         pull-down on every input and on every segment line.  The lit segment lines are high (about VIN - 0.6 V), so use the decoder with a
         COMMON CATHODE display and one series resistor per segment.  Only one input should be high at a time.
         SEG7D.decoder('DEC7_ABCDEFGHI') adds the cell on demand (seg7-example.js calls it); the letters B, D, R, T, N, Q are drawn in lower case (b d r t n q).
+        The palette part DEC7_ABCDEFGHIJLNOPQRSTUV = Decoder A-U, 20 inputs: A b C d E F G H I J L n O p q r S t u U  (V in the name = small u, U = capital U).
 
    Public API:  window.SEG7D = { GLYPH, glyph(ch), decoder(name), levels(part), CELLS: [...] }
         GLYPH     the segment letters that make each character:  GLYPH['5'] = 'acdfg',  GLYPH['A'] = 'abcefg'  (digits 0-9, letters A b C c d E F G H h I J L n o P q r S t U y O)   */
@@ -56,7 +57,7 @@
   const GLYPH = {
     '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
     A: 'abcefg', b: 'cdefg', C: 'adef', c: 'deg', d: 'bcdeg', E: 'adefg', F: 'aefg', G: 'acdef', H: 'bcefg', h: 'cefg', I: 'ef', J: 'bcde',
-    L: 'def', n: 'ceg', o: 'cdeg', O: 'abcdef', P: 'abefg', q: 'abcfg', r: 'eg', S: 'acdfg', t: 'defg', U: 'bcdef', y: 'bcdfg', '-': 'g', '_': 'd', ' ': ''
+    L: 'def', n: 'ceg', o: 'cdeg', O: 'abcdef', P: 'abefg', p: 'abefg', q: 'abcfg', r: 'eg', S: 'acdfg', t: 'defg', u: 'cde', U: 'bcdef', y: 'bcdfg', '-': 'g', '_': 'd', ' ': ''
   };
   const glyph = (ch) => (GLYPH[ch] !== undefined ? GLYPH[ch] : '');
 
@@ -385,8 +386,9 @@
   /* ---------------------------------------------------------------- diode-matrix decoders  DEC7_<characters> */
   const DEC_DIODE = '.model DEC7_D D(Is=2.52n N=1.75)';
   SWM_TABLE['dec7_d'] = { type: 'd', p: { is: 2.52e-9, n: 1.75 } };
-  const DEC_CASE = { B: 'b', D: 'd', R: 'r', T: 't', N: 'n', Q: 'q' };         /* letters that a 7-segment display only draws in lower case */
+  const DEC_CASE = { B: 'b', D: 'd', R: 'r', T: 't', N: 'n', Q: 'q', P: 'p', V: 'u' };         /* letters that a 7-segment display only draws in lower case */
   const decGlyph = (ch) => glyph(DEC_CASE[ch] || ch);
+  const decLabel = (ch) => (DEC_CASE[ch] || ch);                              /* the character as the display draws it (b d n p q r t u) */
   function decoder(name) {
     const nm = String(name || '').toUpperCase(), m = /^DEC7_(.+)$/.exec(nm);
     if (!m) return null;
@@ -404,7 +406,7 @@
 
   /* ---------------------------------------------------------------- decoder PARTS  (palette + schematic + realistic drawing) */
   const DEC_LIST = [
-    ['DEC7_123456789', 'Decoder 1-9 to 7-segment'], ['DEC7_0123456789', 'Decoder 0-9 to 7-segment'], ['DEC7_ABCDEFGHI', 'Decoder A-I to 7-segment'],
+    ['DEC7_123456789', 'Decoder 1-9 to 7-segment'], ['DEC7_0123456789', 'Decoder 0-9 to 7-segment'], ['DEC7_ABCDEFGHIJLNOPQRSTUV', 'Decoder A-U to 7-segment (A b C d E F G H I J L n O p q r S t u U)'],
     ['DEC7_G12345', 'Decoder G 1-5 to 7-segment (lift)'], ['DEC7_9876543210', 'Decoder 9-0 to 7-segment (countdown)'], ['DEC7_FHBRSDE', 'Decoder F H b r S d E to 7-segment (washer)']
   ];
   const DEC_SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -418,7 +420,7 @@
     const nm = p.t, G = decGeom(nm), ch = decChars(nm);
     let g = `<path d="${ch.map((c, k) => 'M-50 ' + G.inY(k) * 10 + 'H-40').join('')}${DEC_SEG.map((c, k) => 'M40 ' + G.outY(k) * 10 + 'H50').join('')}" ${STY}/>`;
     g += `<rect x="-40" y="${-G.H}" width="80" height="${2 * G.H}" rx="4" ${FIL}stroke="var(--sym)" stroke-width="2"/>`;
-    ch.forEach((c, k) => { g += txt(-36, G.inY(k) * 10 + 3, 'IN' + (k + 1) + ' = ' + c, 8, 'var(--mut)', 'start'); });
+    ch.forEach((c, k) => { g += txt(-36, G.inY(k) * 10 + 3, 'IN' + (k + 1) + ' = ' + decLabel(c), 8, 'var(--mut)', 'start'); });
     DEC_SEG.forEach((c, k) => { g += txt(36, G.outY(k) * 10 + 3, c, 8.5, 'var(--mut)', 'end'); });
     g += txt(0, 0, 'DECODER', 10, 'var(--sym)', 'middle', 1, 'transform="rotate(-90)"') + txt(14, 0, nm, 5.5, 'var(--mut)', 'middle', 1, 'transform="rotate(-90 14 0)"');
     return g;
@@ -434,7 +436,7 @@
     g += `<path d="M-8 ${-G.H}A8 8 0 0 0 8 ${-G.H}" fill="#050607" stroke="#2c3136" stroke-width="1"/>`;
     g += txt(0, 0, 'XDEC1', 9, '#c9d1cc', 'middle', 1, 'transform="rotate(-90)"');
     g += txt(13, 0, nm, 5.2, '#7d8a83', 'middle', 1, 'transform="rotate(-90 13 0)"');
-    ch.forEach((c, k) => { g += txt(-29, G.inY(k) * 10 + 2.2, c, 6.5, '#9aa6a0', 'start', 1); });
+    ch.forEach((c, k) => { g += txt(-29, G.inY(k) * 10 + 2.2, decLabel(c), 6.5, '#9aa6a0', 'start', 1); });
     DEC_SEG.forEach((c, k) => { g += txt(29, G.outY(k) * 10 + 2.2, c, 6, '#9aa6a0', 'end', 1); });
     return g;
   }
