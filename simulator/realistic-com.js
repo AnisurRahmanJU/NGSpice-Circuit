@@ -218,6 +218,14 @@
   function HALOS() {
     const g = (id, c, a) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${a}"/><stop offset=".4" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
     return Object.keys(LEDCOL).map((k) => g('rc-halo-' + k, LEDCOL[k], '.9')).join('') + g('rc-halo-bulb', '#ffcf3f', '.95') +
+      '<radialGradient id="rc-bulb-env" cx=".5" cy=".5" r=".52"><stop offset="0" stop-color="#eef5fb" stop-opacity=".03"/><stop offset=".72" stop-color="#cfdbe7" stop-opacity=".12"/><stop offset=".9" stop-color="#7f8c9a" stop-opacity=".42"/><stop offset="1" stop-color="#46515d" stop-opacity=".7"/></radialGradient>' +
+      '<linearGradient id="rc-bulb-refl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="rc-bulb-bloom"><stop offset="0" stop-color="#fffef5" stop-opacity="1"/><stop offset=".35" stop-color="#fff3b0" stop-opacity=".8"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="rc-bulb-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a14"/><stop offset=".35" stop-color="#b98543"/><stop offset=".7" stop-color="#7a5222"/><stop offset="1" stop-color="#2c1f0e"/></linearGradient>' +
+      '<linearGradient id="rc-bulb-ins" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c0d10"/><stop offset=".4" stop-color="#4a5058"/><stop offset="1" stop-color="#0c0d10"/></linearGradient>' +
+      '<radialGradient id="rc-bulb-glass" cx=".5" cy=".46" r=".55"><stop offset="0" stop-color="#fffdf0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe36b" stop-opacity=".7"/><stop offset="1" stop-color="#ffb300" stop-opacity=".38"/></radialGradient>' +
+      '<linearGradient id="rc-bulb-base" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c737e"/><stop offset=".28" stop-color="#f3f5f8"/><stop offset=".55" stop-color="#a9b0ba"/><stop offset="1" stop-color="#555c67"/></linearGradient>' +
+      '<linearGradient id="rc-bulb-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fb0c0" stop-opacity=".75"/><stop offset=".4" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#8696a6" stop-opacity=".7"/></linearGradient>' +
       '<radialGradient id="rc-bulb-lit"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffe066"/><stop offset="1" stop-color="#ffb300"/></radialGradient>' +
       '<filter id="rc-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2"/></filter>';
   }
@@ -293,14 +301,69 @@
     D() { return axialDiode({ w: 11.5, h: 6.4, body: '#1a1c20', band: '#d6dae0', rx: 2.4 }); },
     ZEN() { return axialDiode({ w: 11, h: 4.8, body: '#86b9cf', band: '#16181b', glass: 1 }); },
     BULB(p) {
-      const L = fxv(p).l;
-      return lead('M-30 0H-13M13 0H30') + `<circle${hk(p, 'halo')} r="48" fill="url(#rc-halo-bulb)" opacity="${L}" pointer-events="none"/>` +
-        '<rect x="-6" y="14" width="12" height="9" rx="1.5" fill="url(#rc-metal)" stroke="#4a5059" stroke-width=".8"/><path d="M-6 17.5H6M-6 20.5H6" stroke="#4a5059" stroke-width=".7"/>' +
-        '<circle r="17" fill="#dfeaf5" fill-opacity=".38" stroke="#7b8794" stroke-width="1.1"/>' +
-        `<circle${hk(p, 'lit')} r="16.4" fill="url(#rc-bulb-lit)" opacity="${L}"/>` +
-        '<path d="M-13 0H-6M13 0H6" stroke="#8a929c" stroke-width="1.3"/><path d="M-6 0q1.5-6 3 0t3 0t3 0t3 0" fill="none" stroke="#4b4f55" stroke-width="1.3"/>' +
-        `<path${hk(p, 'fil')} d="M-6 0q1.5-6 3 0t3 0t3 0t3 0" fill="none" stroke="#fffbe6" stroke-width="2.2" stroke-linecap="round" opacity="${L}" filter="url(#rc-blur)"/>` +
-        '<path d="M-11-9A14 14 0 0 1-3-14" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>';
+      /* Photo-style clear incandescent bulb: glass envelope with reflections, glass stem + bead mount, support wires with hooks,
+         finely coiled tungsten filament, helical E27 screw base, ceramic insulator and contact.  Pins stay at (-30,0) / (30,0). */
+      const L = fxv(p).l, N = 11, X0 = -9.6, X1 = 9.6, FY = -39;
+      const glass = 'M-5.4 -8C-7.4 -15-20.5 -19.5-20.5 -31.5A20.5 20.5 0 0 1 20.5 -31.5C20.5 -19.5 7.4 -15 5.4 -8Z';
+      /* coiled filament: a sagging line with a tight helix on top (a double coil, as in a real lamp) */
+      let fc = '';
+      for (let i = 0; i <= N * 2; i++) {
+        const u = i / (N * 2), x = X0 + (X1 - X0) * u, sag = 2.2 * Math.sin(Math.PI * u), y = FY + sag + (i % 2 ? 1.5 : -1.5) * (0.6 + 0.4 * Math.sin(Math.PI * u));
+        fc += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
+      }
+      const fm = 'M' + X0 + ' ' + FY + 'Q0 ' + (FY + 4.4) + ' ' + X1 + ' ' + FY;       /* centre line of the sagging filament */
+      /* helical thread lines of the screw base (slanted, curved) */
+      let th = '', thh = '';
+      for (let k = 0; k < 3; k++) {
+        const y = -11 + k * 2.6;
+        th += `M-6.2 ${y}Q0 ${y + 2.4} 6.2 ${y - 0.3}`;
+        thh += `M-6.2 ${y + 0.8}Q0 ${y + 3.2} 6.2 ${y + 0.5}`;
+      }
+      return lead('M-30 0H-7.6V-5.2H-6') + lead('M30 0H2.2') +
+        '<g transform="translate(0 -6.5)">' +
+        `<circle${hk(p, 'halo')} cx="0" cy="-31" r="58" fill="url(#rc-halo-bulb)" opacity="${L}" pointer-events="none"/>` +
+        /* glass envelope: faint body, darker rim (thick glass at the edge), lit tint, outline */
+        `<path d="${glass}" fill="#e3edf6" fill-opacity=".16"/>` +
+        `<path${hk(p, 'lit')} d="${glass}" fill="url(#rc-bulb-glass)" opacity="${L}"/>` +
+        /* stem: glass bead + tube + inner lead-in wires going down into the base */
+        '<path d="M-1.1 -9V-22M1.1 -9V-22" stroke="#4b4f55" stroke-width=".7" fill="none"/>' +
+        '<path d="M-5.2 -8C-5.2 -11.5-3.2 -12.6-2.7 -15.5V-25H2.7V-15.5C3.2 -12.6 5.2 -11.5 5.2 -8Z" fill="url(#rc-bulb-stem)" stroke="#6f7d8b" stroke-width=".7"/>' +
+        '<path d="M-3.8 -10.5Q0 -12 3.8 -10.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/>' +
+        '<path d="M-1.6 -24V-16M1.8 -23V-15" stroke="#fff" stroke-opacity=".7" stroke-width=".55"/>' +
+        '<path d="M-1.1 -25V-14M1.1 -25V-14" stroke="#3b3f45" stroke-width=".55" fill="none"/>' +
+        /* support wires with small hooks that carry the filament */
+        '<path d="M-1.1 -25L-3 -33L-9.6 -38.6M1.1 -25L3 -33L9.6 -38.6" stroke="#2e3238" stroke-width=".75" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M-3.5 -13L-10.8 -40M3.5 -13L10.8 -40" stroke="#2b2f35" stroke-width=".85" fill="none" stroke-linecap="round"/>' +
+        '<path d="M-10.8 -40.4q-.9-1.8-2.2-.8M10.8 -40.4q.9-1.8 2.2-.8" stroke="#2b2f35" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
+        '<rect x="-4" y="-26.4" width="8" height="2" rx=".7" fill="url(#rc-metal)" stroke="#4a5059" stroke-width=".5"/>' +
+        /* filament: cold = dark tungsten with a copper tint; lit = white-hot core + glow */
+        `<path d="${fc}" fill="none" stroke="#6b4a2e" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<path d="${fm}" fill="none" stroke="#c98a47" stroke-width=".5" opacity=".75"/>` +
+        `<path${hk(p, 'fil')} d="${fc}" fill="none" stroke="#fffbe6" stroke-width="2" stroke-linejoin="round" opacity="${L}" filter="url(#rc-blur)"/>` +
+        `<path${hk(p, 'fil')} d="${fc}" fill="none" stroke="#fffbe6" stroke-width=".9" stroke-linejoin="round" opacity="${L}"/>` +
+        `<ellipse${hk(p, 'halo')} cx="0" cy="${FY + 1.5}" rx="15" ry="9" fill="url(#rc-bulb-bloom)" opacity="${L}" pointer-events="none"/>` +
+        /* glass shading and reflections (drawn over the contents, like real glass) */
+        `<path d="${glass}" fill="url(#rc-bulb-env)" pointer-events="none"/>` +
+        `<path d="${glass}" fill="none" stroke="#2e3742" stroke-width="1.05" stroke-linejoin="round"/>` +
+        `<path d="M-19 -31C-19 -19.5-9.6 -16-5.6 -9" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round"/>` +
+        '<path d="M-16.5 -39C-15.4 -46-9 -50.4-2 -51" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.1" stroke-linecap="round"/>' +
+        '<path d="M-17.6 -34.5C-17.4 -36.5-17 -37.5-16.7 -38.6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>' +
+        '<path d="M-14 -27C-13.8 -33-11 -39-6 -42.6L-9 -29Z" fill="url(#rc-bulb-refl)" opacity=".26"/>' +
+        '<path d="M17.6 -28C17.2 -22.6 14.4 -19.4 11.4 -17.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>' +
+        '<path d="M6 -50.4Q12 -47.4 15 -42.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8" stroke-linecap="round"/>' +
+        /* lamp-lit reflections on stem and base (only visible while glowing) */
+        `<path${hk(p, 'lit')} d="M-5.2 -8C-5.2 -11.5-3.2 -12.6-2.7 -15.5V-25H2.7V-15.5C3.2 -12.6 5.2 -11.5 5.2 -8Z" fill="#ffe08a" fill-opacity=".3" opacity="${L}" pointer-events="none" stroke="none"/>` +
+        '</g>' +
+        /* compact glass-to-metal ring + small screw shell + insulator + bottom contact (terminals touch the shell and the contact) */
+        '<rect x="-6" y="-16.2" width="12" height="3.2" rx="1.3" fill="url(#rc-bulb-ring)" stroke="#2a1c0b" stroke-width=".5"/>' +
+        '<path d="M-6.2 -13H6.2V-5.4Q6.2 -3.8 4.8 -3.8H-4.8Q-6.2 -3.8 -6.2 -5.4Z" fill="url(#rc-bulb-base)" stroke="#3a4048" stroke-width=".7"/>' +
+        `<path d="${th}" fill="none" stroke="#2f343c" stroke-width=".85"/>` +
+        `<path d="${thh}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5"/>` +
+        '<path d="M-4.4 -12.6V-4.6" stroke="#fff" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round"/>' +
+        '<path d="M4.6 -12.6V-4.6" stroke="#1d2026" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>' +
+        '<rect x="-4.2" y="-3.8" width="8.4" height="1.7" rx=".8" fill="url(#rc-bulb-ins)" stroke="#000" stroke-width=".4"/>' +
+        '<path d="M-3 -2.1H3L2.2 .6H-2.2Z" fill="url(#rc-metal)" stroke="#2a2e35" stroke-width=".5"/>' +
+        '<circle cx="-6.1" cy="-5.2" r="1.3" fill="url(#rc-metal)" stroke="#4a5059" stroke-width=".45"/><circle cx="2.3" cy="0" r="1.2" fill="url(#rc-metal)" stroke="#4a5059" stroke-width=".45"/>';
     },
     FAN(p) {
       const f = fxv(p), W = 'fill="none" stroke="#a8dcff" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 11"';

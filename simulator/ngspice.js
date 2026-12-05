@@ -515,7 +515,7 @@ XFMRC:{pre:'XT',fmt:'X',order:['p1','p2','s1','ct','s2'],pins:[['p1',-4,-3],['p2
 const GATE_BY_SUB={};Object.keys(SYMS).forEach(k=>{if(k.startsWith('G_'))GATE_BY_SUB[SYMS[k].def.toLowerCase()]=k});
 function xType(e){const nm=(e.tail||'').trim().split(/\s+/)[0].toLowerCase(),n=e.pins.length;
   if(BUILTIN555.test(nm)&&n===8)return'NE555';if(/^dpdt_[abo]$/.test(nm)&&n===6)return'DPDT';if(/^xfmr_\d+to\d+$/.test(nm)&&n===4)return'XFMR';if(/^xfmr_ct_\d+to\d+$/.test(nm)&&n===5)return'XFMRC';if(/^relay_\d+v$/.test(nm)&&n===5)return'RLY';if(/^relay2_\d+v$/.test(nm)&&n===8)return'RLY2';const g=GATE_BY_SUB[nm];return g&&SYMS[g].order.length===n?g:'BOX'}
-const bbOf=p=>{const S=SYMS[p.t];let b=S.bb;if(S.dyn){const n=p.np||2,h=Math.max(Math.ceil(n/2),2);b=[-5,-h,5,h]}return b};
+const bbOf=p=>{const S=SYMS[p.t];let b=S.bb;if(S.dyn){const n=p.np||2,h=Math.max(Math.ceil(n/2),2);b=[-5,-h,5,h]}if(p.t==='BULB'&&window.RC&&RC.on)b=[-3,-6,3,1];return b};
 function partPins(p){const S=SYMS[p.t],pins=S.dyn?S.dyn(p):S.pins;
   return pins.map(([nm,dx,dy])=>{const mx=p.m?-dx:dx,[rx,ry]=rot(mx,dy,p.r),ox=Math.abs(dx)>=Math.abs(dy)?sg(dx)||1:0,oy=ox?0:sg(dy),[qx,qy]=rot(p.m?-ox:ox,oy,p.r);
     return{name:nm,x:p.x+rx,y:p.y+ry,ox:qx,oy:qy}}).map((q,i,a)=>p.fl&&a.length===2?{...q,name:a[1-i].name}:q)}
@@ -523,6 +523,7 @@ function partBox(p){const b=bbOf(p),c=[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2]
   return[p.x+Math.min(...c.map(q=>q[0])),p.y+Math.min(...c.map(q=>q[1])),p.x+Math.max(...c.map(q=>q[0])),p.y+Math.max(...c.map(q=>q[1]))]}
 /* label placement (world px) */
 function labelPos(p){const S=SYMS[p.t],x=p.x*U,y=p.y*U,vert=p.r%2===1;
+  if(p.t==='BULB'){const pb=partBox(p);return vert?{x:pb[2]*U+10,y:y+2,a:'start',dy:12}:{x:x,y:pb[1]*U-16,a:'middle',dy:12,up:1}}
   if(S.fmt==='two'){const up=S.bb[1]*U-12;return vert?{x:x+(S.bb[3]*U+10),y:y+2,a:'start',dy:12}:{x:x,y:y-(Math.abs(up)+4),a:'middle',dy:12,up:1}}
   if(p.t==='OA')return{x:x-4,y:y-42,a:'middle',dy:12,up:1};
   const w=(S.lw||(S.dyn?60:34));return{x:x+w,y:y-2,a:'start',dy:12}}
@@ -533,7 +534,7 @@ function drawPart(p,o={}){const S=SYMS[p.t],x=p.x*U,y=p.y*U;
   const L=labelPos(p),v=S.lbl?String(S.lbl(p)):p.v==null?'':String(p.v),nm=tx(L.x,L.up?L.y-12:L.y,p.n,{a:L.a,b:1,c:'var(--ink)'});
   g+=nm+tx(L.x,L.up?L.y:L.y+L.dy,cut(v,22),{a:L.a,s:10.5,c:'var(--mut)'});
   return g}
-function iconSVG(k,sz,v){const p={t:k,x:0,y:0,r:0,v:v||SYMS[k].def||'',n:''},b=k==='OA'?[-48,-46,52,46]:k==='GND'?[-14,-4,14,22]:k==='LBL'?[-6,-12,64,12]:SYMS[k].ib||(SYMS[k].fmt==='two'?[-34,-22,34,22]:[-36,-36,40,36]);
+function iconSVG(k,sz,v){const p={t:k,x:0,y:0,r:0,v:v||SYMS[k].def||'',n:''},b=k==='OA'?[-48,-46,52,46]:k==='GND'?[-14,-4,14,22]:k==='LBL'?[-6,-12,64,12]:(k==='BULB'&&window.RC&&RC.on?[-34,-62,34,8]:SYMS[k].ib)||(SYMS[k].fmt==='two'?[-34,-22,34,22]:[-36,-36,40,36]);
   return `<svg viewBox="${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}" width="${sz||46}" height="${(sz||46)*(b[3]-b[1])/(b[2]-b[0])}">${RCd(p,SYMS[k])}${k==='LBL'?tx(14,3.5,'out',{a:'start',b:1,c:RCink()}):''}</svg>`}
 
 /* schem.js — schematic model, net extraction, netlist generation, auto layout + wire router */

@@ -723,7 +723,9 @@
         }
       }
       switch (el.dataset.role) {
-        case 'halo': case 'lit': case 'fil': case 'ledhalo': case 'ledlit': case 'ledrays': o(v.l); break;
+        /* realistic bulb: a dim filament glows orange-red, a bright one turns white-hot (colour temperature follows the brightness) */
+        case 'fil': { const k = Math.max(0, Math.min(1, v.l)), c = 'rgb(255,' + Math.round(110 + 141 * k) + ',' + Math.round(30 + 190 * k * k) + ')'; if (el.dataset.fxc !== c) { el.dataset.fxc = c; el.setAttribute('stroke', c); } o(v.l); break; }
+        case 'halo': case 'lit': case 'ledhalo': case 'ledlit': case 'ledrays': o(v.l); break;
         case 'ledcore': o(v.l * 0.85); break;
         case 'rotor': el.setAttribute('transform', 'rotate(' + (mg * v.a).toFixed(1) + ')'); break;
         case 'blur': o(Math.abs(v.s) * 0.35); break;
