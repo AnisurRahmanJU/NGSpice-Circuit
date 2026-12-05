@@ -7,6 +7,7 @@
         XDISP1 a b c d e f g dp com1 com2 SEG7CA | SEG7CC           common ANODE / common CATHODE display (COM = +  /  COM = -)
         XU1 clk rst vdd vss q0 ... q9 CD4017                        decade counter (one of ten outputs high, next one on every clock)
         XDEC1 i1 ... in a b c d e f g DEC7_<characters>            diode-matrix decoder:  input k high = character k on segment lines a ... g
+        XDEC1 c0 c1 c2 c3 c4 r0 r1 r2 r3 a b c d e f g DEC7M_<chars>   matrix decoder for two counters: character m is written while column (m mod 5) AND row (m div 5) are high
                                                                     DEC7_123456789 = digits 1-9, DEC7_ABCDEFGHI = letters A b C d E F G H I, DEC7_ABCDEFGHIJLNOPQRSTUV = letters A b C d E F G H I J L n O p q r S t U u ...
 
    Examples:
@@ -15,7 +16,7 @@
         193  Resistors and switches: numbers 1-9      nine switches -> decoder -> 7 resistors -> display
         194  555 timer: numbers 1-9 change by themselves      555 clock -> CD4017 -> decoder -> display
         195  Resistors and switches: letters A-U      twenty switches -> decoder -> 7 resistors -> display
-        196  555 timer: letters A-U change by themselves      555 clock -> two CD4017 -> 20 switch-gates -> decoder -> display
+        196  555 timer: letters A-U change by themselves      555 clock -> two CD4017 -> matrix decoder (5 columns x 4 rows, plain wires) -> display
         197  Common cathode: number + letter on two displays   one counter drives a number decoder AND a letter decoder (1 A, 2 b, 3 C ...)
         198  Real life: lift (elevator) floor indicator        G 1 2 3 4 5 and a floor-pass lamp
         199  Real life: pedestrian crossing countdown          9 ... 0 with a green WALK and a red STOP lamp
@@ -44,7 +45,7 @@
   var counter = function (rstNode) { return ['XU1 clk ' + rstNode + ' vcc 0 ' + QN.join(' ') + ' CD4017']; };
   /* decoder + its 7 series resistors; first = number of the first resistor, pfx = segment-line prefix, pins = the display pin nodes */
   var decoder = function (name, ins, pfx, first, pins) {
-    SEG7D.decoder(name);
+    (/^DEC7M_/.test(name) ? SEG7D.matrixDecoder : SEG7D.decoder)(name);
     var L = ['XDEC' + (pfx === 's' ? 1 : 2) + ' ' + ins.join(' ') + ' ' + SEG.map(function (s) { return pfx + s; }).join(' ') + ' ' + name];
     SEG.forEach(function (s, i) { L.push('R' + (first + i) + ' ' + pfx + s + ' ' + pins[i] + ' 220'); });
     return L;
@@ -52,13 +53,12 @@
   /* the 20-letter decoder  A b C d E F G H I J L n O p q r S t U u  (V in the name = small u) */
   var ALPHA = 'DEC7_ABCDEFGHIJLNOPQRSTUV';
   var RN = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'];                               /* outputs of counter 2 */
-  /* 20 switch gates: counter 1 (XU1) counts 5 steps q0 ... q4, counter 2 (XU2) counts 4 steps r0 ... r3 and is clocked by q4, so it moves on
-     once in every 5 steps (when counter 1 enters q4).  The 555 gives one extra edge at the very start, so the display begins one step later: letter n (0 ... 19) is shown at step s = (n + 1) mod 20:  q = s mod 5,  r = ((s + 1) div 5) mod 4. */
-  var alphaGates = function () {
-    var L = [];
-    for (var n = 0; n < 20; n++) { var st = (n + 1) % 20; L.push('S' + (n + 1) + ' r' + (Math.floor((st + 1) / 5) % 4) + ' k' + (n + 1) + ' q' + (st % 5) + ' 0 ANDSW'); }
-    return L;
-  };
+  /* The 555 gives one extra edge at the very start, so the display begins one step later: letter n (0 ... 19) is shown at step s = (n + 1) mod 20, with
+     column q = s mod 5 (counter 1) and row r = ((s + 1) div 5) mod 4 (counter 2, clocked by q4, so it moves on once in every 5 steps).  The matrix decoder lists
+     its characters row by row (character m = row m div 5, column m mod 5), so the 20 letters are put in their (row, column) cells here:
+     V A B C U / E F G H D / J L N O I / Q R S T P   (V = small u, U = capital U)  ->  DEC7M_VABCUEFGHDJLNOIQRSTP.  The 20 AND gates are inside the decoder, so only 9 wires leave the counters. */
+  var MALPHA = 'DEC7M_VABCUEFGHDJLNOIQRSTP';
+  var MIN = ['q0', 'q1', 'q2', 'q3', 'q4', 'r0', 'r1', 'r2', 'r3'];                                     /* 5 columns (counter 1) + 4 rows (counter 2) */
   var PINS = SEG.slice();                                                                              /* a b c d e f g */
   var PINS2 = SEG.map(function (s) { return s + '2'; });                                              /* a2 b2 ... g2  (second display) */
   var keys = function (n, on) {                                                                        /* n switches from +V to line k1 ... kn; 'on' = the switch that starts ON */
@@ -126,12 +126,14 @@
     E('555 timer: letters A-U change automatically',
       'One CD4017 has only ten outputs, so two of them make the 20 steps of the alphabet A b C d E F G H I J L n O p q r S t U u (5 steps x 4 steps = 20). The 555 clocks counter 1 (XU1, outputs q0 ... q4; q5 is wired to RST, so it counts 5 steps). ' +
       'Counter 2 (XU2, outputs r0 ... r3; r4 is wired to RST, so it counts 4 steps) is clocked by q4 of counter 1 and so moves on once in every five steps. ' +
-      'Each letter needs one output of counter 1 AND one output of counter 2: a voltage-controlled switch (S1 ... S20) per letter passes r0, r1, r2 or r3 to the decoder input k1 ... k20 only while its q output is high. ' +
-      'The decoder (DEC A-U) turns k1 ... k20 into the segments and 7 resistors (220 ohm) feed a common cathode display. Turn the power switch ON: the display writes A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, U, u ' +
+      'The five q lines are the COLUMNS and the four r lines are the ROWS of a matrix decoder (DEC A-U, matrix type): letter number n is written while its column q AND its row r are both high. ' +
+      'Inside the decoder every letter has one voltage-controlled switch that passes its row line only while its column line is high (an AND gate), followed by a diode matrix that sets the segments; ' +
+      'because that wiring is inside the part, the counters connect to it with just nine plain wires. 7 resistors (220 ohm) feed a common cathode display. ' +
+      'Turn the power switch ON: the display writes A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, U, u ' +
       '(about 0.5 s per letter) and begins again after the 20th letter. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.53 s: make C1 smaller to speed it up. Plot v(clk), v(q4), v(r1).',
       ['* 555 timer: letters A-U change automatically'].concat(POWER, clock('10k', '33k'), counter('q5'),
-        ['XU2 q4 r4 vcc 0 ' + RN.join(' ') + ' CD4017'], alphaGates(), ['.model ANDSW SW(Vt=2.5 Vh=0.5 Ron=10 Roff=1G)'],
-        decoder(ALPHA, kn(20), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 11 uic']),
+        ['XU2 q4 r4 vcc 0 ' + RN.join(' ') + ' CD4017'],
+        decoder(MALPHA, MIN, 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 11 uic']),
       'v(clk) v(q4) v(r1)'),
 
     /* ---------------------------------------------------------------- 197 */

@@ -608,6 +608,8 @@ const DIRS=[[1,0],[0,1],[-1,0],[0,-1]],dirIdx=(ox,oy)=>ox===1?0:oy===1?1:ox===-1
 class Heap{constructor(){this.a=[]}get size(){return this.a.length}
   push(c,v){const a=this.a;a.push([c,v]);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}}
   pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let m=i,x=2*i+1,y=x+1;if(x<a.length&&a[x][0]<a[m][0])m=x;if(y<a.length&&a[y][0]<a[m][0])m=y;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return t[1]}}
+/* half height (grid units) of a part box: two tall parts (CD4017, decoders ...) in the same column need two rows, or their pins would overlap */
+const tallH=p=>{const b=bbOf(p);return Math.max(Math.abs(b[1]),Math.abs(b[3]))};
 function layout(P,opt){opt=opt||{};
   const parts=mkParts(P),M={title:P.title,parts:[],wires:[],dirs:P.dirs.slice(),notes:P.notes||[],seq:1};
   const netPins=new Map();parts.forEach(p=>Object.entries(p.pn).forEach(([pin,n])=>{if(!netPins.has(n))netPins.set(n,[]);netPins.get(n).push([p,pin])}));
@@ -617,7 +619,7 @@ function layout(P,opt){opt=opt||{};
   bfs(parts.filter(isSrc));for(const p of parts)if(!lvl.has(p))bfs([p]);
   const byL=[];parts.forEach(p=>{const l=lvl.get(p);(byL[l]=byL[l]||[]).push(p)});const row=new Map();
   byL.forEach((L,l)=>{if(!L)return;const want=p=>{const n=[...adj.get(p)].filter(q=>lvl.get(q)<l&&row.has(q));return n.length?n.reduce((s,q)=>s+row.get(q),0)/n.length:1e9};
-    const ord=L.map((p,i)=>[p,want(p),i]).sort((a,b)=>(a[1]-b[1])||(a[2]-b[2]));let prev=-1;ord.forEach(([p,w])=>{let r=w>1e8?prev+1:Math.max(Math.round(w),prev+1);row.set(p,r);prev=r})});
+    const ord=L.map((p,i)=>[p,want(p),i]).sort((a,b)=>(a[1]-b[1])||(a[2]-b[2]));let prev=-1,prevP=null;ord.forEach(([p,w])=>{const gap=prevP&&(tallH(prevP)+tallH(p)+4>17)?2:1;let r=w>1e8?prev+gap:Math.max(Math.round(w),prev+gap);row.set(p,r);prev=r;prevP=p})});
   const avgL=(n,p)=>{const L=(netPins.get(n)||[]).filter(([q])=>q!==p);return L.length?L.reduce((s,[q])=>s+lvl.get(q),0)/L.length:lvl.get(p)};
   parts.forEach(p=>{p.x=7+lvl.get(p)*24;p.y=8+row.get(p)*17;const S=SYMS[p.t];
     if(S.fmt==='two'){const a=p.pn['1']==='0',b=p.pn['2']==='0';if(b&&!a)p.r=1;else if(a&&!b)p.r=3;else if(avgL(p.pn['1'],p)>avgL(p.pn['2'],p))p.r=2;if(p.r%2)p.y+=3}});

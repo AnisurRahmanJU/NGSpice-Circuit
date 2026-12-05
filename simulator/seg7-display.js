@@ -41,6 +41,13 @@
         SEG7D.decoder('DEC7_ABCDEFGHI') adds the cell on demand (seg7-example.js calls it); the letters B, D, R, T, N, Q are drawn in lower case (b d r t n q).
         The palette part DEC7_ABCDEFGHIJLNOPQRSTUV = Decoder A-U, 20 inputs: A b C d E F G H I J L n O p q r S t u U  (V in the name = small u, U = capital U).
 
+   THE MATRIX DECODER  DEC7M_<characters>  (for two counters: the AND gates are inside, the counters connect with plain wires)
+
+        XDEC1 c0 c1 c2 c3 c4 r0 r1 r2 r3 a b c d e f g DEC7M_VABCUEFGHDJLNOIQRSTP        5 column + 4 row inputs + 7 segment lines
+        Characters are listed row by row: character m is written while column input (m mod 5) AND row input (m div 5) are both high.
+        Inside: one voltage-controlled switch per character (row line -> character line, controlled by its column line = an AND gate),
+        then the same diode matrix as DEC7_.
+
    Public API:  window.SEG7D = { GLYPH, glyph(ch), decoder(name), levels(part), CELLS: [...] }
         GLYPH     the segment letters that make each character:  GLYPH['5'] = 'acdfg',  GLYPH['A'] = 'abcefg'  (digits 0-9, letters A b C c d E F G H h I J L n o P q r S t U y O)   */
 (function () {
@@ -274,6 +281,7 @@
           if ((nm === 'SEG7CA' || nm === 'SEG7CC') && e.pins.length === 10) return nm;
           if (nm === 'CD4017' && e.pins.length === 14) return 'CD4017';
           const dk = decKey(nm, e.pins.length); if (dk) return dk;
+          const mk = matKey(nm, e.pins.length); if (mk) return mk;
         }
       } catch (err) { /* fall through */ }
       return base(e, mods);
@@ -475,5 +483,94 @@
   addDecPalette();
   window.addEventListener('load', addDecPalette);
 
-  window.SEG7D = { GLYPH, glyph, decoder, levels: (p) => { const st = p && LIT.get(p.id); return st ? Object.assign({}, st) : null; }, CELLS: ['SEG7CA', 'SEG7CC', 'CD4017'], registerDecPart, thr, lvl };
+  /* ---------------------------------------------------------------- matrix decoders  DEC7M_<characters>  (5 column x R row inputs, two-counter decoder)
+     Character m is written while column input (m mod 5) AND row input (m div 5) are both high.  Each character has one voltage-controlled switch
+     (row line -> character line, closed while its column line is high: a real AND gate), then the same diode matrix as DEC7_.
+     All the AND wiring stays inside the part, so the two counters connect to it with plain wires (no net labels). */
+  const MAT_COLS = 5;
+  const MAT_SW = '.model DEC7M_SW SW(Vt=2.5 Vh=0.5 Ron=10 Roff=1G)';
+  SWM_TABLE['dec7m_sw'] = { type: 'sw', p: { vt: 2.5, vh: 0.5, ron: 10, roff: 1e9 } };
+  const matChars = (nm) => String(nm).slice(6).split('');
+  const matRows = (nm) => Math.ceil(matChars(nm).length / MAT_COLS);
+  function matrixDecoder(name) {
+    const nm = String(name || '').toUpperCase(), m = /^DEC7M_(.+)$/.exec(nm);
+    if (!m) return null;
+    if (CELLS[nm]) return nm;
+    const chars = m[1].split(''), R = Math.ceil(chars.length / MAT_COLS), SL = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const cs = [], rs = [];
+    for (let i = 0; i < MAT_COLS; i++) cs.push('C' + i);
+    for (let i = 0; i < R; i++) rs.push('R' + i);
+    const L = [cs.concat(rs, SL).join(' ')];
+    chars.forEach((c, k) => { L.push('SM' + (k + 1) + ' R' + Math.floor(k / MAT_COLS) + ' K' + (k + 1) + ' C' + (k % MAT_COLS) + ' 0 DEC7M_SW'); });   /* AND: row and column */
+    chars.forEach((c, k) => L.push('RK' + (k + 1) + ' K' + (k + 1) + ' 0 100k'));                  /* an unselected character line is low */
+    SL.forEach((s) => L.push('RP' + s + ' ' + s + ' 0 100k'));
+    chars.forEach((c, k) => decGlyph(c).split('').forEach((s) => { L.push('D' + (k + 1) + s.toUpperCase() + ' K' + (k + 1) + ' ' + s.toUpperCase() + ' DEC7_D'); }));
+    CELLS[nm] = L;
+    CMODELS[nm] = [DEC_DIODE, MAT_SW];
+    return nm;
+  }
+  function matGeom(nm) {
+    const R = matRows(nm), n = MAT_COLS + R, rows = Math.max(n, 7);
+    return { n, R, rows, H: rows * 10 + 4, inY: (k) => -(n - 1) + 2 * k, outY: (k) => -6 + 2 * k };
+  }
+  const matIn = (k) => (k < MAT_COLS ? 'c' + k : 'r' + (k - MAT_COLS));
+  function symMatrix(p) {
+    const nm = p.t, G = matGeom(nm);
+    let g = `<path d="${Array.from({ length: G.n }, (c, k) => 'M-50 ' + G.inY(k) * 10 + 'H-40').join('')}${DEC_SEG.map((c, k) => 'M40 ' + G.outY(k) * 10 + 'H50').join('')}" ${STY}/>`;
+    g += `<rect x="-40" y="${-G.H}" width="80" height="${2 * G.H}" rx="4" ${FIL}stroke="var(--sym)" stroke-width="2"/>`;
+    for (let k = 0; k < G.n; k++) g += txt(-36, G.inY(k) * 10 + 3, (k < MAT_COLS ? 'COL ' + k : 'ROW ' + (k - MAT_COLS)), 8, 'var(--mut)', 'start');
+    DEC_SEG.forEach((c, k) => { g += txt(36, G.outY(k) * 10 + 3, c, 8.5, 'var(--mut)', 'end'); });
+    g += txt(0, 0, 'DECODER', 10, 'var(--sym)', 'middle', 1, 'transform="rotate(-90)"') + txt(14, 0, 'ROW AND COL', 5.5, 'var(--mut)', 'middle', 1, 'transform="rotate(-90 14 0)"');
+    return g;
+  }
+  function realMatrix(p) {
+    const nm = p.t, G = matGeom(nm);
+    const leg = (x0, x1, y) => `<path d="M${x0} ${y}H${x1}" stroke="#5d646d" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M${x0} ${y}H${x1}" stroke="#e3e8ee" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
+    let g = `<rect x="-35" y="${-G.H + 4}" width="76" height="${2 * G.H}" rx="6" fill="#000" opacity=".18"/>`;
+    for (let k = 0; k < G.n; k++) g += leg(-50, -33, G.inY(k) * 10);
+    DEC_SEG.forEach((c, k) => { g += leg(33, 50, G.outY(k) * 10); });
+    g += `<rect x="-36" y="${-G.H}" width="72" height="${2 * G.H}" rx="5" fill="url(#s7-body)" stroke="#000" stroke-width="1.2"/>`;
+    g += `<path d="M-30 ${-G.H + 3}H30" stroke="#fff" stroke-width="1.1" opacity=".13" stroke-linecap="round"/>`;
+    g += `<path d="M-8 ${-G.H}A8 8 0 0 0 8 ${-G.H}" fill="#050607" stroke="#2c3136" stroke-width="1"/>`;
+    g += txt(0, 0, 'XDEC1', 9, '#c9d1cc', 'middle', 1, 'transform="rotate(-90)"');
+    g += txt(13, 0, 'ROW AND COL', 5.2, '#7d8a83', 'middle', 1, 'transform="rotate(-90 13 0)"');
+    for (let k = 0; k < G.n; k++) g += txt(-29, G.inY(k) * 10 + 2.2, (k < MAT_COLS ? 'C' + k : 'R' + (k - MAT_COLS)), 6.5, '#9aa6a0', 'start', 1);
+    DEC_SEG.forEach((c, k) => { g += txt(29, G.outY(k) * 10 + 2.2, c, 6, '#9aa6a0', 'end', 1); });
+    return g;
+  }
+  function registerMatPart(name, title) {
+    const nm = String(name || '').toUpperCase();
+    if (!/^DEC7M_.+$/.test(nm)) return null;
+    if (SYMS[nm]) return nm;
+    matrixDecoder(nm);
+    const G = matGeom(nm);
+    const ins = Array.from({ length: G.n }, (c, k) => matIn(k));
+    const order = ins.concat(DEC_SEG);
+    const pins = ins.map((c, k) => [c, -5, G.inY(k)]).concat(DEC_SEG.map((c, k) => [c, 5, G.outY(k)]));
+    SYMS[nm] = {
+      pre: 'XDEC', fmt: 'X', order, sub: 1, pins, bb: [-5, -G.rows, 5, G.rows], lw: 64, ib: [-58, -G.H - 12, 58, G.H + 12],
+      def: nm, name: title || ('Matrix decoder ' + nm.slice(6) + ' to 7-segment'), cat: 'ICs', draw: symMatrix, lbl: () => 'row AND column'
+    };
+    MINE[nm] = realMatrix;
+    return nm;
+  }
+  function matKey(nm, npins) {                                                /* netlist -> part: DEC7M_<chars> with 5 + rows + 7 pins */
+    nm = String(nm || '').toUpperCase();
+    if (!/^DEC7M_.+$/.test(nm) || npins !== MAT_COLS + matRows(nm) + 7) return null;
+    return registerMatPart(nm);
+  }
+  const MAT_LIST = [['DEC7M_VABCUEFGHDJLNOIQRSTP', 'Matrix decoder A-U (5 column + 4 row inputs, for two CD4017 counters)']];
+  MAT_LIST.forEach((d) => registerMatPart(d[0], d[1]));
+  function addMatPalette() {
+    try {
+      if (typeof PAL === 'undefined') return;
+      const ins = MAT_LIST.map((d) => d[0]).filter((k) => !PAL.some((q) => q.k === k)).map((k) => ({ k, g: 'ICs' }));
+      if (ins.length) { let at = PAL.findIndex((q) => q.k === 'DEC7_FHBRSDE'); if (at < 0) at = PAL.length - 1; PAL.splice(at + 1, 0, ...ins); }
+      const q = $id('psearch'); if (typeof buildPalette === 'function') buildPalette(q ? q.value : '');
+    } catch (e) { /* palette is optional */ }
+  }
+  addMatPalette();
+  window.addEventListener('load', addMatPalette);
+
+  window.SEG7D = { GLYPH, glyph, decoder, matrixDecoder, levels: (p) => { const st = p && LIT.get(p.id); return st ? Object.assign({}, st) : null; }, CELLS: ['SEG7CA', 'SEG7CC', 'CD4017'], registerDecPart, registerMatPart, thr, lvl };
 })();
