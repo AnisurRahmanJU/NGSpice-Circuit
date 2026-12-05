@@ -52,14 +52,11 @@
   /* the 20-letter decoder  A b C d E F G H I J L n O p q r S t U u  (V in the name = small u) */
   var ALPHA = 'DEC7_ABCDEFGHIJLNOPQRSTUV';
   var RN = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'];                               /* outputs of counter 2 */
-  /* 20 switch gates: letter s (0 ... 19) is shown while counter 1 is on q(j) and counter 2 on r(r).  Counter 2 is clocked by q9, so it changes
-     when counter 1 enters q9:  steps 0-8 = (r0, q0-q8), step 9 = (r1, q9), steps 10-18 = (r1, q0-q8), step 19 = (r0, q9). */
+  /* 20 switch gates: counter 1 (XU1) counts 5 steps q0 ... q4, counter 2 (XU2) counts 4 steps r0 ... r3 and is clocked by q4, so it moves on
+     once in every 5 steps (when counter 1 enters q4).  The 555 gives one extra edge at the very start, so the display begins one step later: letter n (0 ... 19) is shown at step s = (n + 1) mod 20:  q = s mod 5,  r = ((s + 1) div 5) mod 4. */
   var alphaGates = function () {
     var L = [];
-    for (var n = 0; n < 20; n++) {
-      var r = (n >= 9 && n <= 18) ? 1 : 0, j = n < 9 ? n : n === 9 ? 9 : n < 19 ? n - 10 : 9;
-      L.push('S' + (n + 1) + ' r' + r + ' k' + (n + 1) + ' q' + j + ' 0 ANDSW');
-    }
+    for (var n = 0; n < 20; n++) { var st = (n + 1) % 20; L.push('S' + (n + 1) + ' r' + (Math.floor((st + 1) / 5) % 4) + ' k' + (n + 1) + ' q' + (st % 5) + ' 0 ANDSW'); }
     return L;
   };
   var PINS = SEG.slice();                                                                              /* a b c d e f g */
@@ -127,15 +124,15 @@
 
     /* ---------------------------------------------------------------- 196 */
     E('555 timer: letters A-U change automatically',
-      'One CD4017 has only ten outputs, so two of them make the 20 steps of the alphabet A b C d E F G H I J L n O p q r S t U u. The 555 clocks counter 1 (XU1, outputs q0 ... q9, ten steps). ' +
-      'Counter 2 (XU2, outputs r0 and r1, its output r2 is wired to RST so it counts only 2 steps) is clocked by q9 of counter 1 and so changes once in every ten steps. ' +
-      'Each letter needs one output of counter 1 AND one output of counter 2: a voltage-controlled switch (S1 ... S20) per letter passes r0 or r1 to the decoder input k1 ... k20 only while its q output is high. ' +
+      'One CD4017 has only ten outputs, so two of them make the 20 steps of the alphabet A b C d E F G H I J L n O p q r S t U u (5 steps x 4 steps = 20). The 555 clocks counter 1 (XU1, outputs q0 ... q4; q5 is wired to RST, so it counts 5 steps). ' +
+      'Counter 2 (XU2, outputs r0 ... r3; r4 is wired to RST, so it counts 4 steps) is clocked by q4 of counter 1 and so moves on once in every five steps. ' +
+      'Each letter needs one output of counter 1 AND one output of counter 2: a voltage-controlled switch (S1 ... S20) per letter passes r0, r1, r2 or r3 to the decoder input k1 ... k20 only while its q output is high. ' +
       'The decoder (DEC A-U) turns k1 ... k20 into the segments and 7 resistors (220 ohm) feed a common cathode display. Turn the power switch ON: the display writes A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, U, u ' +
-      '(about 0.5 s per letter) and begins again after the 20th letter. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.53 s: make C1 smaller to speed it up. Plot v(clk), v(q9), v(r1).',
-      ['* 555 timer: letters A-U change automatically'].concat(POWER, clock('10k', '33k'), counter('0'),
-        ['XU2 q9 r2 vcc 0 ' + RN.join(' ') + ' CD4017'], alphaGates(), ['.model ANDSW SW(Vt=2.5 Vh=0.5 Ron=10 Roff=1G)'],
-        decoder(ALPHA, kn(20), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 10.6 uic']),
-      'v(clk) v(q9) v(r1)'),
+      '(about 0.5 s per letter) and begins again after the 20th letter. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.53 s: make C1 smaller to speed it up. Plot v(clk), v(q4), v(r1).',
+      ['* 555 timer: letters A-U change automatically'].concat(POWER, clock('10k', '33k'), counter('q5'),
+        ['XU2 q4 r4 vcc 0 ' + RN.join(' ') + ' CD4017'], alphaGates(), ['.model ANDSW SW(Vt=2.5 Vh=0.5 Ron=10 Roff=1G)'],
+        decoder(ALPHA, kn(20), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 11 uic']),
+      'v(clk) v(q4) v(r1)'),
 
     /* ---------------------------------------------------------------- 197 */
     E('Common cathode: number and letter together (1A 2b 3C ...)',
