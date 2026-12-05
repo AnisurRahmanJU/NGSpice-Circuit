@@ -272,6 +272,7 @@
           const nm = String(e.tail || '').trim().split(/\s+/)[0].toUpperCase();
           if ((nm === 'SEG7CA' || nm === 'SEG7CC') && e.pins.length === 10) return nm;
           if (nm === 'CD4017' && e.pins.length === 14) return 'CD4017';
+          const dk = decKey(nm, e.pins.length); if (dk) return dk;
         }
       } catch (err) { /* fall through */ }
       return base(e, mods);
@@ -401,5 +402,76 @@
   }
   ['DEC7_123456789', 'DEC7_ABCDEFGHI', 'DEC7_G12345', 'DEC7_9876543210', 'DEC7_FHBRSDE'].forEach((n) => decoder(n));   /* the ones the examples use */
 
-  window.SEG7D = { GLYPH, glyph, decoder, levels: (p) => { const st = p && LIT.get(p.id); return st ? Object.assign({}, st) : null; }, CELLS: ['SEG7CA', 'SEG7CC', 'CD4017'], thr, lvl };
+  /* ---------------------------------------------------------------- decoder PARTS  (palette + schematic + realistic drawing) */
+  const DEC_LIST = [
+    ['DEC7_123456789', 'Decoder 1-9 to 7-segment'], ['DEC7_0123456789', 'Decoder 0-9 to 7-segment'], ['DEC7_ABCDEFGHI', 'Decoder A-I to 7-segment'],
+    ['DEC7_G12345', 'Decoder G 1-5 to 7-segment (lift)'], ['DEC7_9876543210', 'Decoder 9-0 to 7-segment (countdown)'], ['DEC7_FHBRSDE', 'Decoder F H b r S d E to 7-segment (washer)']
+  ];
+  const DEC_SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const decChars = (nm) => String(nm).slice(5).split('');
+  function decGeom(nm) {
+    const n = decChars(nm).length, rows = Math.max(n, 7);
+    const inY = (k) => -(n - 1) + 2 * k, outY = (k) => -6 + 2 * k;          /* grid units, 1 unit = 10 px */
+    return { n, rows, H: rows * 10 + 4, inY, outY };
+  }
+  function symDecoder(p) {
+    const nm = p.t, G = decGeom(nm), ch = decChars(nm);
+    let g = `<path d="${ch.map((c, k) => 'M-50 ' + G.inY(k) * 10 + 'H-40').join('')}${DEC_SEG.map((c, k) => 'M40 ' + G.outY(k) * 10 + 'H50').join('')}" ${STY}/>`;
+    g += `<rect x="-40" y="${-G.H}" width="80" height="${2 * G.H}" rx="4" ${FIL}stroke="var(--sym)" stroke-width="2"/>`;
+    ch.forEach((c, k) => { g += txt(-36, G.inY(k) * 10 + 3, 'IN' + (k + 1) + ' = ' + c, 8, 'var(--mut)', 'start'); });
+    DEC_SEG.forEach((c, k) => { g += txt(36, G.outY(k) * 10 + 3, c, 8.5, 'var(--mut)', 'end'); });
+    g += txt(0, 0, 'DECODER', 10, 'var(--sym)', 'middle', 1, 'transform="rotate(-90)"') + txt(14, 0, nm, 5.5, 'var(--mut)', 'middle', 1, 'transform="rotate(-90 14 0)"');
+    return g;
+  }
+  function realDecoder(p) {
+    const nm = p.t, G = decGeom(nm), ch = decChars(nm);
+    const leg = (x0, x1, y) => `<path d="M${x0} ${y}H${x1}" stroke="#5d646d" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M${x0} ${y}H${x1}" stroke="#e3e8ee" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
+    let g = `<rect x="-35" y="${-G.H + 4}" width="76" height="${2 * G.H}" rx="6" fill="#000" opacity=".18"/>`;
+    ch.forEach((c, k) => { g += leg(-50, -33, G.inY(k) * 10); });
+    DEC_SEG.forEach((c, k) => { g += leg(33, 50, G.outY(k) * 10); });
+    g += `<rect x="-36" y="${-G.H}" width="72" height="${2 * G.H}" rx="5" fill="url(#s7-body)" stroke="#000" stroke-width="1.2"/>`;
+    g += `<path d="M-30 ${-G.H + 3}H30" stroke="#fff" stroke-width="1.1" opacity=".13" stroke-linecap="round"/>`;
+    g += `<path d="M-8 ${-G.H}A8 8 0 0 0 8 ${-G.H}" fill="#050607" stroke="#2c3136" stroke-width="1"/>`;
+    g += txt(0, 0, 'XDEC1', 9, '#c9d1cc', 'middle', 1, 'transform="rotate(-90)"');
+    g += txt(13, 0, nm, 5.2, '#7d8a83', 'middle', 1, 'transform="rotate(-90 13 0)"');
+    ch.forEach((c, k) => { g += txt(-29, G.inY(k) * 10 + 2.2, c, 6.5, '#9aa6a0', 'start', 1); });
+    DEC_SEG.forEach((c, k) => { g += txt(29, G.outY(k) * 10 + 2.2, c, 6, '#9aa6a0', 'end', 1); });
+    return g;
+  }
+  function registerDecPart(name, title) {
+    const nm = String(name || '').toUpperCase();
+    if (!/^DEC7_.+$/.test(nm)) return null;
+    if (SYMS[nm]) return nm;
+    decoder(nm);                                                              /* netlist cell + diode model */
+    const G = decGeom(nm), ch = decChars(nm);
+    const order = ch.map((c, k) => 'i' + (k + 1)).concat(DEC_SEG);
+    const pins = ch.map((c, k) => ['i' + (k + 1), -5, G.inY(k)]).concat(DEC_SEG.map((c, k) => [c, 5, G.outY(k)]));
+    SYMS[nm] = {
+      pre: 'XDEC', fmt: 'X', order, sub: 1, pins, bb: [-5, -G.rows, 5, G.rows], lw: 64, ib: [-58, -G.H - 12, 58, G.H + 12],
+      def: nm, name: title || ('Decoder ' + nm.slice(5) + ' to 7-segment'), cat: 'ICs', draw: symDecoder, lbl: () => nm
+    };
+    MINE[nm] = realDecoder;
+    return nm;
+  }
+  function decKey(nm, npins) {                                                /* netlist -> part: DEC7_<chars> with n + 7 pins */
+    nm = String(nm || '').toUpperCase();
+    if (!/^DEC7_.+$/.test(nm) || npins !== nm.length - 5 + 7) return null;
+    return registerDecPart(nm);
+  }
+  DEC_LIST.forEach((d) => registerDecPart(d[0], d[1]));
+  function addDecPalette() {
+    try {
+      if (typeof PAL === 'undefined') return;
+      const ins = DEC_LIST.map((d) => d[0]).filter((k) => !PAL.some((q) => q.k === k)).map((k) => ({ k, g: 'ICs' }));
+      if (ins.length) {
+        let at = PAL.findIndex((q) => q.k === 'CD4017'); if (at < 0) at = PAL.findIndex((q) => q.k === 'NE555');
+        PAL.splice(at < 0 ? PAL.length : at + 1, 0, ...ins);
+      }
+      const q = $id('psearch'); if (typeof buildPalette === 'function') buildPalette(q ? q.value : '');
+    } catch (e) { /* palette is optional */ }
+  }
+  addDecPalette();
+  window.addEventListener('load', addDecPalette);
+
+  window.SEG7D = { GLYPH, glyph, decoder, levels: (p) => { const st = p && LIT.get(p.id); return st ? Object.assign({}, st) : null; }, CELLS: ['SEG7CA', 'SEG7CC', 'CD4017'], registerDecPart, thr, lvl };
 })();
