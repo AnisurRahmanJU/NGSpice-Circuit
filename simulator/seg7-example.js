@@ -15,7 +15,7 @@
         193  Resistors and switches: numbers 1-9      nine switches -> decoder -> 7 resistors -> display
         194  555 timer: numbers 1-9 change by themselves      555 clock -> CD4017 -> decoder -> display
         195  Resistors and switches: letters A-I      nine switches -> decoder -> 7 resistors -> display
-        196  555 timer: letters A b C d E F G H I J L n O p q r S t u change by themselves   (two displays: A-J and L-U)
+        196  555 timer: letters A-I change by themselves
         197  Common cathode: number + letter on two displays   one counter drives a number decoder AND a letter decoder (1 A, 2 b, 3 C ...)
         198  Real life: lift (elevator) floor indicator        G 1 2 3 4 5 and a floor-pass lamp
         199  Real life: pedestrian crossing countdown          9 ... 0 with a green WALK and a red STOP lamp
@@ -112,15 +112,13 @@
       'v(sa) v(sg)'),
 
     /* ---------------------------------------------------------------- 196 */
-    E('555 timer: letters A b C d E F G H I J L n O p q r S t u change automatically',
-      'The 555 + CD4017 counter of the number example, now with TWO letter decoders and TWO common cathode displays, so that all 19 letters are written: A, b, C, d, E, F, G, H, I, J, L, n, O, p, q, r, S, t, u. ' +
-      'The counter runs free through its ten outputs Q0 ... Q9. Each output goes to both decoders at the same time: the left decoder (DEC A ... J, ten letters) lights the left display and the right decoder ' +
-      '(DEC L ... U, nine letters) lights the right display. Turn the power switch ON: the pairs A L, b n, C O, d p, E q, F r, G S, H t, I u appear, and at the tenth step the left display shows J while the right one is dark; then it begins again ' +
-      '(about 0.7 s per step, T = 0.693 x (R1 + 2 R2) x C1 = 0.72 s). K and M are left out because a 7-segment display cannot draw them. Plot v(clk), v(q0), v(q9).',
-      ['* 555 timer: letters A b C d E F G H I J L n O p q r S t u change automatically'].concat(POWER, clock('10k', '47k'), counter('0'),
-        decoder('DEC7_ABCDEFGHIJ', QN, 's', 3, PINS), decoder('DEC7_LNOPQRSTU', QN.slice(0, 9), 't', 10, PINS2),
-        ['XDISP1 a b c d e f g 0 0 0 SEG7CC', 'XDISP2 a2 b2 c2 d2 e2 f2 g2 0 0 0 SEG7CC', '.tran 5m 7.2 uic']),
-      'v(clk) v(q0) v(q9)'),
+    E('555 timer: letters A-I change automatically',
+      'The 555 + CD4017 counter of the number example, now with the letter decoder (DEC A-I). Q0 ... Q8 become A, b, C, d, E, F, G, H, I, and Q9 -> RST makes the counter repeat after nine steps. ' +
+      'Turn the power switch ON: the display writes the alphabet A, b, C, d, E, F, G, H, I (about 0.7 s per letter) and begins again. The clock time is T = 0.693 x (R1 + 2 R2) x C1 = 0.72 s: ' +
+      'make C1 smaller to speed it up. Plot v(clk), v(q0), v(q8).',
+      ['* 555 timer: letters A-I change automatically'].concat(POWER, clock('10k', '47k'), counter('q9'),
+        decoder('DEC7_ABCDEFGHI', QN.slice(0, 9), 's', 3, PINS), ['XDISP1 a b c d e f g 0 0 0 SEG7CC', '.tran 5m 6.66 uic']),
+      'v(clk) v(q0) v(q8)'),
 
     /* ---------------------------------------------------------------- 197 */
     E('Common cathode: number and letter together (1A 2b 3C ...)',
